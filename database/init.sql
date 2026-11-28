@@ -6,7 +6,7 @@ create table Users
     surname         varchar(255) not null,
     email           varchar(255) not null unique,
     password        varchar(512) not null,
-    date_registered date default current_timestamp,
+    date_registered timestamp default current_timestamp,
     CHECK (email ~* '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$')
 );
 
@@ -23,17 +23,18 @@ create type request_status as ENUM
 drop table if exists Summary;
 create table Summary
 (
-    id_summary  bigint generated always as identity primary key,
-    description text,
-    state       request_status                    not null,
-    id_user     bigint references Users (id_user) not null
+    id_summary        bigint generated always as identity primary key,
+    description       text,
+    state             request_status                                      not null default 'REQUESTED',
+    id_user           bigint references Users (id_user) on delete cascade not null,
+    id_study_material bigint                                              references StudyMaterial (id_study_material) on delete set null not null
 );
 
 drop table if exists StudyMaterial;
 create table StudyMaterial
 (
     id_study_material bigint generated always as identity primary key,
-    filename          text not null,
-    file_path          text not null unique,
-    date_uploaded     date not null default current_timestamp
+    filename          text      not null,
+    file_path         text      not null unique,
+    date_uploaded     timestamp not null default current_timestamp
 );

@@ -4,28 +4,28 @@
 ### Upload Single File (legacy "file" part)
 POST {{baseUrl}}/files/upload
 Authorization: Bearer {{token}}
-Content-Type: multipart/form-data; boundary=---BOUNDARY---
+Content-Type: multipart/form-data; boundary=boundary123
 
----BOUNDARY---
+--boundary123
 Content-Disposition: form-data; name="file"; filename="sample.txt"
 Content-Type: text/plain
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
----BOUNDARY---
+--boundary123--
 
 ### Upload Multiple Files ("files" part)
 POST {{baseUrl}}/files/upload
 Authorization: Bearer {{token}}
-Content-Type: multipart/form-data; boundary=---BOUNDARY2---
+Content-Type: multipart/form-data; boundary=boundary456
 
----BOUNDARY2---
+--boundary456
 Content-Disposition: form-data; name="files"; filename="sample1.txt"
 Content-Type: text/plain
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
----BOUNDARY2---
+--boundary456
 Content-Disposition: form-data; name="files"; filename="sample2.txt"
 Content-Type: text/plain
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
----BOUNDARY2---
+--boundary456--

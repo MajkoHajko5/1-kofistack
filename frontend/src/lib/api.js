@@ -23,6 +23,27 @@ export async function loginRequest(email, password) {
     return response.json();
 }
 
+export async function registerRequest(name, surname, email, password) {
+    const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, surname, email, password }),
+    });
+
+    if (!response.ok) {
+        let message = 'Registrácia sa nepodarila.';
+        try {
+            const error = await response.json();
+            message = error.message || error.error || message;
+        } catch {
+            // Backend nemusel vrátiť JSON error response.
+        }
+        throw new Error(message);
+    }
+
+    return response.json();
+}
+
 export async function apiFetch(path, options = {}) {
     if (!hasValidToken()) {
         logoutUser();

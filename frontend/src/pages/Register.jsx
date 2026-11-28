@@ -7,7 +7,8 @@ import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
 import { Toast } from 'primereact/toast';
 import AuthLayout from '../components/AuthLayout.jsx';
-import { registerUser } from '../lib/storage.js';
+import { loginRequest, registerRequest } from '../lib/api.js';
+import { loginUser, saveAuth } from '../lib/storage.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,7 +24,7 @@ const roleTemplate = (opt) => (
 export default function Register() {
     const navigate = useNavigate();
     const toast = useRef(null);
-    const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
+    const [form, setForm] = useState({ name: '', surname: '', email: '', password: '', confirm: '' });
     const [role, setRole] = useState('student');
     const [terms, setTerms] = useState(false);
     const [errors, setErrors] = useState({});
@@ -33,7 +34,8 @@ export default function Register() {
 
     const validate = () => {
         const e = {};
-        if (!form.name.trim()) e.name = 'Zadaj meno a priezvisko.';
+        if (!form.name.trim()) e.name = 'Zadaj meno.';
+        if (!form.surname.trim()) e.surname = 'Zadaj priezvisko.';
         if (!form.email) e.email = 'Zadaj e-mail.';
         else if (!EMAIL_RE.test(form.email)) e.email = 'E-mail nemá správny tvar.';
         if (form.password.length < 8) e.password = 'Heslo musí mať aspoň 8 znakov.';
@@ -43,16 +45,27 @@ export default function Register() {
         return Object.keys(e).length === 0;
     };
 
-    const onSubmit = (ev) => {
+    const onSubmit = async (ev) => {
         ev.preventDefault();
         if (!validate()) return;
         setLoading(true);
 
-        setTimeout(() => {
-            setLoading(false);
-            registerUser(form.name, form.email);
+        try {
+            await registerRequest(form.name.trim(), form.surname.trim(), form.email.trim(), form.password);
+            const auth = await loginRequest(form.email.trim(), form.password);
+            saveAuth(auth.token, auth.expiresIn);
+            loginUser(form.email);
             navigate('/app', { state: { welcome: true, newUser: true } });
-        }, 800);
+        } catch (error) {
+            toast.current?.show({
+                severity: 'error',
+                summary: 'Registrácia zlyhala',
+                detail: error.message,
+                life: 3500,
+            });
+        } finally {
+            setLoading(false);
+        }
     };
 
     const err = (key) =>
@@ -75,13 +88,23 @@ export default function Register() {
                 </div>*/}
 
                 <div className="field">
-                    <label htmlFor="name">Meno a priezvisko</label>
+                    <label htmlFor="name">Meno</label>
                     <span className="sf-input">
                         <i className="pi pi-user sf-input__icon" />
-                        <InputText id="name" autoComplete="name" placeholder="Jana Nováková" value={form.name}
+                        <InputText id="name" autoComplete="given-name" placeholder="Jana" value={form.name}
                                    onChange={set('name')} invalid={!!errors.name} className="w-full" />
                     </span>
                     {err('name')}
+                </div>
+
+                <div className="field">
+                    <label htmlFor="surname">Priezvisko</label>
+                    <span className="sf-input">
+                        <i className="pi pi-user sf-input__icon" />
+                        <InputText id="surname" autoComplete="family-name" placeholder="Nováková" value={form.surname}
+                                   onChange={set('surname')} invalid={!!errors.surname} className="w-full" />
+                    </span>
+                    {err('surname')}
                 </div>
 
                 <div className="field">

@@ -241,6 +241,7 @@
 .er-end__stats span { font-size: 0.75rem; color: var(--er-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .er-end__stats strong { font-family: var(--er-mono); font-size: 1.3rem; }
 
+
 @media (max-width: 760px) {
     .er-options { grid-template-columns: 1fr; }
     .er-vault { grid-template-columns: 1fr; justify-items: center; }

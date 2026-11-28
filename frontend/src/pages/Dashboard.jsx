@@ -13,6 +13,7 @@ import {
   getUser, logoutUser, getSubjects, saveSubjects, newId,
   addFiles, getFiles, deleteFile, deleteFilesOfSubject,
 } from '../lib/storage.js';
+import { logoutRequest } from '../lib/api.js';
 
 
 const SUBJECT_COLORS = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#0EA5E9'];
@@ -236,9 +237,13 @@ export default function Dashboard() {
     navigate(`/app/predmet/${selected.id}/${activeMode.id}`, { state: { fileIds: chosenFiles } });
   };
 
-  const logout = () => {
-    logoutUser();
-    navigate('/');
+  const logout = async () => {
+    try {
+      await logoutRequest();
+    } finally {
+      logoutUser();
+      navigate('/prihlasenie', { replace: true });
+    }
   };
 
 

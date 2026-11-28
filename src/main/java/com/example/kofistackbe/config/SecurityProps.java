@@ -29,7 +29,7 @@ public class SecurityProps {
     }
 
     public static class Cors {
-        private List<String> allowedOrigins = new ArrayList<>();
+        private List<String> allowedOrigins = new ArrayList<>(List.of("http://localhost:5173"));
         private List<String> allowedMethods = new ArrayList<>(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         private List<String> allowedHeaders = new ArrayList<>(List.of("Authorization", "Content-Type"));
         private boolean allowCredentials;

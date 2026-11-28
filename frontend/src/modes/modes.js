@@ -2,6 +2,11 @@
 
 export const MODES = [
   {
+    id: 'sumarizacia', section: 'learn', group: 'material', icon: 'pi pi-file-edit', color: 'indigo', badge: 'Nové',
+    title: 'Sumarizácia dokumentu',
+    text: 'Vyber dokument a AI z neho vytvorí stručné, prehľadné zhrnutie v bodoch.',
+  },
+  {
     id: 'debata', section: 'learn', group: 'material', icon: 'pi pi-megaphone', color: 'indigo', badge: 'Populárne',
     title: 'Debata s AI oponentom',
     text: 'Obháj tvrdenie z látky. AI ťa bude zámerne vyvracať a na konci ohodnotí tvoje argumenty.',

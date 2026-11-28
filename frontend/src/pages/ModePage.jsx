@@ -7,6 +7,7 @@ import { getSubjects, getFiles } from '../lib/storage.js';
 import { getMode } from '../modes/modes.js';
 import * as CodeModes from '../modes/CodeModes.jsx';
 import * as MaterialModes from '../modes/MaterialModes.jsx';
+import SummaryMode from '../modes/SummaryMode.jsx';
 import EscapeRoom from '../modes/EscapeRoom.jsx';
 import Detective from '../modes/detective/Detective.jsx';
 import Memory from '../modes/Memory.jsx';
@@ -14,6 +15,7 @@ import '../modes/modes.css';
 
 
 const COMPONENTS = {
+  sumarizacia: SummaryMode,
   debata: MaterialModes.Debate,
   'casova-os': MaterialModes.VoiceTimeline,
   'hadaj-pojem': MaterialModes.GuessTerm,

@@ -80,6 +80,12 @@ export async function logoutRequest() {
     return apiFetch('/auth/logout', { method: 'POST' });
 }
 
+export async function summarizeDocument(file) {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return apiFetch('/ai/summarize', { method: 'POST', body });
+}
+
 function redirectToLogin() {
     if (window.location.pathname !== '/prihlasenie') {
         window.location.assign('/prihlasenie');

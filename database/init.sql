@@ -5,7 +5,7 @@ create table Users
     name            varchar(255) not null,
     surname         varchar(255) not null,
     email           varchar(255) not null unique,
-    password        varchar(512) not null,
+    password        varchar(60) not null,
     date_registered timestamp default current_timestamp,
     CHECK (email ~* '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$')
 );

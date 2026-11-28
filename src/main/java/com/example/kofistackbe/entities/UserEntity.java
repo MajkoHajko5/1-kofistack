@@ -24,7 +24,7 @@ public class UserEntity {
     @Column(name="email")
     private String email;
 
-    @Column(name="password")
+    @Column(name="password", length = 60)
     private String password;
 
     @Column(name="date_registered")

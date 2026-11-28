@@ -1,0 +1,51 @@
+# Auth Controller HTTP Requests
+@baseUrl = http://localhost:8090
+
+### Register User (JSON)
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "John",
+  "surname": "Doe",
+  "email": "john.doe@example.com",
+  "password": "Secret123"
+}
+
+### Register User with Image (multipart/form-data) -- we does not need it
+POST {{baseUrl}}/auth/signup
+Content-Type: multipart/form-data
+
+--boundary
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
+
+{"name":"John","surname":"Doe","email":"john.doe@example.com","password":"Secret123"}
+--boundary
+Content-Disposition: form-data; name="image"; filename="profile.jpg"
+Content-Type: image/jpeg
+
+< ../path/to/profile.jpg
+--boundary--
+
+### Check Email Exists
+POST {{baseUrl}}/auth/emailExists
+Content-Type: application/json
+
+{
+  "email": "john.doe@example.com"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "john.doe@example.com",
+  "password": "Secret123"
+}
+> {% client.global.set("token", response.body["token"]) %}
+
+### Get Current User
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}

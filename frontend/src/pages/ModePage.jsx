@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 import Logo from '../components/Logo.jsx';
-import { getUser, getSubjects, getFiles } from '../lib/storage.js';
+import { getSubjects, getFiles } from '../lib/storage.js';
 import { getMode } from '../modes/modes.js';
 import * as CodeModes from '../modes/CodeModes.jsx';
 import * as MaterialModes from '../modes/MaterialModes.jsx';
@@ -31,13 +31,12 @@ const COMPONENTS = {
   preklad: CodeModes.Translate,
 };
 
-export default function ModePage() {
+export default function ModePage({ user }) {
   const { subjectId, modeId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const toast = useRef(null);
 
-  const [user] = useState(() => getUser());
   const [subject] = useState(() => (user ? getSubjects(user.email).find((s) => s.id === subjectId) : null));
   const mode = getMode(modeId);
   const [files, setFiles] = useState(null);

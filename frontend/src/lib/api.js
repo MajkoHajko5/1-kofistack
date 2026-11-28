@@ -68,10 +68,10 @@ export async function apiFetch(path, options = {}) {
     return response;
 }
 
-export async function validateToken() {
+export async function getCurrentUser() {
     const response = await apiFetch('/auth/me');
     if (!response.ok) {
-        throw new Error('Token validation failed');
+        throw new Error('Profil používateľa sa nepodarilo načítať.');
     }
     return response.json();
 }

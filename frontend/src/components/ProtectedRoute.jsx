@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { cloneElement, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { validateToken } from '../lib/api.js';
+import { getCurrentUser } from '../lib/api.js';
 import { hasValidToken, logoutUser } from '../lib/storage.js';
 
 export default function ProtectedRoute({ children }) {
+    const [user, setUser] = useState(null);
     const [status, setStatus] = useState('checking');
 
     useEffect(() => {
@@ -15,9 +16,12 @@ export default function ProtectedRoute({ children }) {
             return () => { cancelled = true; };
         }
 
-        validateToken()
-            .then(() => {
-                if (!cancelled) setStatus('authenticated');
+        getCurrentUser()
+            .then((profile) => {
+                if (!cancelled) {
+                    setUser(profile);
+                    setStatus('authenticated');
+                }
             })
             .catch(() => {
                 if (!cancelled) {
@@ -37,5 +41,5 @@ export default function ProtectedRoute({ children }) {
         return <Navigate to="/prihlasenie" replace />;
     }
 
-    return children;
+    return cloneElement(children, { user });
 }

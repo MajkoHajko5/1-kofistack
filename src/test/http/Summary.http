@@ -1,0 +1,25 @@
+## Summary Controller HTTP Requests
+@baseUrl = http://localhost:8090
+
+### Create Summary Request (empty description, state REQUESTED)
+POST {{baseUrl}}/summary/create
+Authorization: Bearer {{token}}
+
+> {% client.global.set("summaryId", response.body["id"]) %}
+
+### Update Summary Request
+PUT {{baseUrl}}/summary/update/{{summaryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "description": "Updated description"
+}
+
+### Delete Summary Request
+DELETE {{baseUrl}}/summary/delete/{{summaryId}}
+Authorization: Bearer {{token}}
+
+### Make Summary (placeholder)
+POST {{baseUrl}}/summary/make/{{summaryId}}
+Authorization: Bearer {{token}}

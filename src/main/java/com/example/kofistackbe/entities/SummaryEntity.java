@@ -3,10 +3,15 @@ package com.example.kofistackbe.entities;
 import com.example.kofistackbe.enums.SummaryState;
 import jakarta.persistence.*;
 import com.example.kofistackbe.entities.UserEntity;
+import com.example.kofistackbe.entities.StudyMaterialEntity;
 
 @Table(name = "summary")
 @Entity
 public class SummaryEntity {
+
+    @ManyToOne
+    @JoinColumn(name = "id_study_material")
+    private StudyMaterialEntity studyMaterial;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="id_summary", nullable = false)
@@ -32,6 +37,9 @@ public class SummaryEntity {
     public void setState(SummaryState state) { this.state = state; }
 
     public UserEntity getOwner() { return owner; }
+
+    public StudyMaterialEntity getStudyMaterial() { return studyMaterial; }
+    public void setStudyMaterial(StudyMaterialEntity studyMaterial) { this.studyMaterial = studyMaterial; }
     public void setOwner(UserEntity owner) { this.owner = owner; }
 
 }

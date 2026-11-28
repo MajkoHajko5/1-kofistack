@@ -1,4 +1,4 @@
-drop table if exists Users;
+drop table if exists Users cascade;
 create table Users
 (
     id_user         bigint generated always as identity primary key,
@@ -10,14 +10,21 @@ create table Users
     CHECK (email ~* '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$')
 );
 
-drop type if exists request_status;
-create type request_status as ENUM
-    (
-        'REQUESTED',
-        'PENDING',
-        'DONE',
-        'FAILED'
-        );
+drop table if exists RequestStatus cascade;
+create table RequestStatus
+(
+    id_request_status int primary key,
+    name              varchar(32) not null
+);
+
+insert into RequestStatus(id_request_status, name)
+values (0, 'REQUESTED');
+insert into RequestStatus(id_request_status, name)
+values (1, 'PENDING');
+insert into RequestStatus(id_request_status, name)
+values (2, 'REQUESTED');
+insert into RequestStatus(id_request_status, name)
+values (3, 'FAILED');
 
 
 drop table if exists Summary;
@@ -25,12 +32,12 @@ create table Summary
 (
     id_summary        bigint generated always as identity primary key,
     description       text,
-    state             request_status                                      not null default 'REQUESTED',
+    id_request_status int                                                 references RequestStatus (id_request_status) on delete cascade not null default 0,
     id_user           bigint references Users (id_user) on delete cascade not null,
     id_study_material bigint                                              references StudyMaterial (id_study_material) on delete set null not null
 );
 
-drop table if exists StudyMaterial;
+drop table if exists StudyMaterial cascade;
 create table StudyMaterial
 (
     id_study_material bigint generated always as identity primary key,

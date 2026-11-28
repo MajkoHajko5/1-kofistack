@@ -15,7 +15,7 @@ public class SummaryEntity {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "summary_state", nullable = false)
+    @Column(name = "id_request_status", nullable = false)
     private SummaryState state;
 
     @ManyToOne

@@ -2,6 +2,8 @@
 
 const USER_KEY = 'sf_user';
 const USERS_KEY = 'sf_users';
+const TOKEN_KEY = 'sf_access_token';
+const TOKEN_EXPIRATION_KEY = 'sf_access_token_expires_at';
 
 const readJSON = (key, fallback) => {
     try {
@@ -46,8 +48,34 @@ export function loginUser(email) {
     return user;
 }
 
+export function saveAuth(token, expiresIn) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRATION_KEY);
+    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(TOKEN_EXPIRATION_KEY, String(Date.now() + Number(expiresIn)));
+}
+
+export function getAccessToken() {
+    return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function getTokenExpiration() {
+    const value = sessionStorage.getItem(TOKEN_EXPIRATION_KEY);
+    return value ? Number(value) : null;
+}
+
+export function hasValidToken() {
+    const token = getAccessToken();
+    const expiresAt = getTokenExpiration();
+    return Boolean(token && expiresAt && Date.now() < expiresAt);
+}
+
 export function logoutUser() {
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRATION_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_EXPIRATION_KEY);
 }
 
 

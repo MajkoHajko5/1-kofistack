@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpHeaders;
 
 @RequestMapping("/auth")
 @RestController
@@ -85,5 +86,14 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> currentUser(org.springframework.security.core.Authentication authentication) {
         return ResponseEntity.ok(authenticationService.currentUser(authentication));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            authenticationService.logout(authorization.substring(7));
+        }
+        return ResponseEntity.noContent().build();
     }
 }

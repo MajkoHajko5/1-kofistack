@@ -85,6 +85,10 @@ public class AuthService {
         return toResponse(user);
     }
 
+    public void logout(String token) {
+        jwtService.revokeToken(token);
+    }
+
     private void validateRegistration(UserRegistration request, String email) {
         if (request == null || request.name() == null || request.name().isBlank()
                 || email.isBlank() || request.password() == null || request.password().length() < 8) {

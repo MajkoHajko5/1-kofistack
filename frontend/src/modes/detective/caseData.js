@@ -1,4 +1,7 @@
-
+// =========================================================
+// Prípad pre Detektívku: „Prípad stratenej desatinnej čiarky“
+// AI: neskôr sa prípad (kód, podozriví, odpovede, stopy) vygeneruje z nahraného kódu.
+// =========================================================
 
 export const CASE = {
   number: '047',
@@ -43,7 +46,7 @@ export const CODE = `public class StudentGrades {
     }
 }`;
 
-
+// Podozriví – každý je funkcia z kódu
 export const SUSPECTS = [
   {
     id: 'load',
@@ -109,7 +112,7 @@ export const SUSPECTS = [
   },
 ];
 
-
+// Stopy (dôkazy). suspect = ku komu vedie nitka na nástenke
 export const CLUES = {
   c1: { title: 'Výpis programu', text: 'Program vypísal „Priemer: 1.00“. Správne má byť 1.80.', type: 'evidence', icon: 'pi pi-desktop' },
   c2: { title: 'Typy premenných', text: 'V calculateAverage() sú total aj count typu int (riadky 16 – 17).', type: 'code', icon: 'pi pi-code', suspect: 'avg', key: true },
@@ -138,7 +141,7 @@ export const FIXES = [
   { id: 'f4', code: 'double average = total / (double) count;', ok: true, why: 'Stačí, aby bol double aspoň jeden operand. Aj toto je správne riešenie.' },
 ];
 
-
+// Pozície kariet na nástenke (v %)
 export const BOARD_POS = {
   suspects: { load: [12, 16], sum: [37, 16], avg: [62, 16], print: [87, 16] },
   clues: {

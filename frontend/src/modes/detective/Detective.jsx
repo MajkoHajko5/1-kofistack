@@ -1,4 +1,7 @@
-
+// =========================================================
+// DETEKTÍVKA – ladenie kódu ako vyšetrovanie
+// intro → vyšetrovanie (výsluchy, kód, zápisník, archív, nástenka) → obvinenie → verdikt → oprava → záver
+// =========================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CodeView, normalize } from '../ui.jsx';
 import { CASE, CODE, SUSPECTS, CLUES, ARCHIVE, FIXES, BOARD_POS } from './caseData.js';
@@ -30,7 +33,7 @@ export default function Detective() {
   const suspect = suspectById(selected);
   const questionsCount = asked.length;
 
-
+  // stopky vyšetrovania
   useEffect(() => {
     if (phase !== 'investigate' && phase !== 'accuse') return;
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -48,13 +51,13 @@ export default function Detective() {
     setTimeout(() => setNewClue((cur) => (cur === id ? null : cur)), 3200);
   };
 
-
+  // ---------- Výsluch ----------
   const ask = (q, text) => {
     if (typing) return;
     const sid = selected;
     setChats((c) => ({ ...c, [sid]: [...c[sid], { from: 'me', text: text || q.q }] }));
     setTyping(true);
-
+    // AI: tu príde odpoveď AI v úlohe postavy podľa skutočného kódu
     setTimeout(() => {
       const answer = q ? q.a : suspectById(sid).fallback;
       setChats((c) => ({ ...c, [sid]: [...c[sid], { from: 'them', text: answer }] }));
@@ -85,7 +88,7 @@ export default function Detective() {
     addClue(n.clue);
   };
 
-
+  // ---------- Obvinenie ----------
   const toggleEvidence = (id) =>
     setEvidence((e) => (e.includes(id) ? e.filter((x) => x !== id) : e.length >= 3 ? e : [...e, id]));
 
@@ -134,7 +137,9 @@ export default function Detective() {
 
   const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-
+  // =========================================================
+  // INTRO
+  // =========================================================
   if (phase === 'intro') {
     return (
       <div className="dt dt--intro">
@@ -167,7 +172,9 @@ export default function Detective() {
     );
   }
 
-
+  // =========================================================
+  // VERDIKT
+  // =========================================================
   if (phase === 'verdict') {
     const s = suspectById(accused);
     return (
@@ -192,7 +199,9 @@ export default function Detective() {
     );
   }
 
-
+  // =========================================================
+  // OPRAVA
+  // =========================================================
   if (phase === 'fix') {
     const chosen = FIXES.find((f) => f.id === fixChoice);
     return (
@@ -221,7 +230,9 @@ export default function Detective() {
     );
   }
 
-
+  // =========================================================
+  // ZÁVER – NOVINY
+  // =========================================================
   if (phase === 'closed') {
     const solved = verdict?.ok;
     return (
@@ -266,7 +277,9 @@ export default function Detective() {
     );
   }
 
-
+  // =========================================================
+  // OBVINENIE
+  // =========================================================
   if (phase === 'accuse') {
     return (
       <div className="dt dt--accuse">
@@ -312,7 +325,9 @@ export default function Detective() {
     );
   }
 
-
+  // =========================================================
+  // VYŠETROVANIE
+  // =========================================================
   const remaining = suspect.questions.filter((q) => !asked.includes(q.id));
   const keyFound = clues.filter((id) => CLUES[id].key).length;
 
@@ -367,7 +382,7 @@ export default function Detective() {
             })}
           </aside>
 
-
+          {/* Výsluchová miestnosť */}
           <section className="dt-room" style={{ '--c': suspect.color }}>
             <div className="dt-room__scene">
               <div className="dt-room__lamp" aria-hidden="true" />
@@ -414,7 +429,7 @@ export default function Detective() {
             </div>
           </section>
 
-
+          {/* Pravý panel: kód / zápisník / archív */}
           <aside className="dt-side">
             <div className="dt-tabs" role="tablist">
               <button type="button" className={tab === 'code' ? 'is-active' : ''} onClick={() => setTab('code')}><i className="pi pi-code" /> Kód</button>
@@ -462,7 +477,7 @@ export default function Detective() {
         </div>
       )}
 
-
+      {/* Nová stopa – vyskakovacie okno */}
       {newClue && (
         <div className="dt-clue-pop" role="status">
           <span className="dt-clue-pop__label"><i className="pi pi-paperclip" /> Nová stopa</span>
@@ -474,6 +489,7 @@ export default function Detective() {
   );
 }
 
+// ---------- Nástenka s červenými niťami ----------
 function Board({ clues }) {
   const sp = BOARD_POS.suspects;
   const cp = BOARD_POS.clues;

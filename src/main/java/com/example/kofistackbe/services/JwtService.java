@@ -15,6 +15,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 @Service
@@ -25,6 +27,8 @@ public class JwtService {
 
     @Value("${security.jwt.expiration-time}")
     private long jwtExpiration;
+
+    private final Set<String> revokedTokens = ConcurrentHashMap.newKeySet();
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -72,7 +76,11 @@ public class JwtService {
 
     public boolean isTokenValid(String token) {
         var claims = extractAllClaims(token);
-        return claims.getExpiration().after(new Date());
+        return !revokedTokens.contains(token) && claims.getExpiration().after(new Date());
+    }
+
+    public void revokeToken(String token) {
+        revokedTokens.add(token);
     }
 
     private boolean isTokenExpired(String token) {

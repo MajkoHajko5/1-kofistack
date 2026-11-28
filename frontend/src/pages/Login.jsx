@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { InputText } from 'primereact/inputtext';
 import PasswordInput from '../components/PasswordInput.jsx';
-import { Checkbox } from 'primereact/checkbox';
 import { Button } from 'primereact/button';
 import { Divider } from 'primereact/divider';
 import { Toast } from 'primereact/toast';
 import AuthLayout from '../components/AuthLayout.jsx';
-import { loginUser } from '../lib/storage.js';
+import { loginRequest } from '../lib/api.js';
+import { loginUser, saveAuth } from '../lib/storage.js';
 
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,7 +17,6 @@ export default function Login() {
     const toast = useRef(null);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [remember, setRemember] = useState(true);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
 
@@ -30,16 +29,26 @@ export default function Login() {
         return Object.keys(e).length === 0;
     };
 
-    const onSubmit = (ev) => {
+    const onSubmit = async (ev) => {
         ev.preventDefault();
         if (!validate()) return;
         setLoading(true);
 
-        setTimeout(() => {
-            setLoading(false);
+        try {
+            const auth = await loginRequest(email.trim(), password);
+            saveAuth(auth.token, auth.expiresIn);
             loginUser(email);
             navigate('/app', { state: { welcome: true } });
-        }, 700);
+        } catch (error) {
+            toast.current?.show({
+                severity: 'error',
+                summary: 'Prihlásenie zlyhalo',
+                detail: error.message,
+                life: 3500,
+            });
+        } finally {
+            setLoading(false);
+        }
     };
 
     const notReady = (what) =>
@@ -94,11 +103,6 @@ export default function Login() {
                         invalid={!!errors.password}
                     />
                     {errors.password && <small className="field__error"><i className="pi pi-exclamation-circle" /> {errors.password}</small>}
-                </div>
-
-                <div className="checkbox-row">
-                    <Checkbox inputId="remember" checked={remember} onChange={(e) => setRemember(e.checked)} />
-                    <label htmlFor="remember">Zapamätať si ma</label>
                 </div>
 
                 <Button

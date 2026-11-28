@@ -22,7 +22,7 @@ values (0, 'REQUESTED');
 insert into RequestStatus(id_request_status, name)
 values (1, 'PENDING');
 insert into RequestStatus(id_request_status, name)
-values (2, 'REQUESTED');
+values (2, 'DONE');
 insert into RequestStatus(id_request_status, name)
 values (3, 'FAILED');
 
@@ -34,7 +34,7 @@ create table Summary
     description       text,
     id_request_status int                                                 references RequestStatus (id_request_status) on delete cascade not null default 0,
     id_user           bigint references Users (id_user) on delete cascade not null,
-    id_study_material bigint                                              references StudyMaterial (id_study_material) on delete set null not null
+    id_study_material bigint                                              references StudyMaterial (id_study_material) on delete set null
 );
 
 drop table if exists StudyMaterial cascade;

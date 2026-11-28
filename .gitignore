@@ -38,3 +38,5 @@ out/
 
 src/main/resources/application.properties
 /frontend/node_modules/
+package-lock.json
+

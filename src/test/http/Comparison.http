@@ -5,7 +5,7 @@ Authorization: Bearer {{token}}
 
 {
   "idUser": 1,
-  "idStudyMaterial": 1,
+  "idStudyMaterial": 2,
   "numberOfComparisons": 3
 }
 

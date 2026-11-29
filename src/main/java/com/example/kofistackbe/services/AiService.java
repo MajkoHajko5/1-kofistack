@@ -191,18 +191,72 @@ public class AiService {
     // =====================================================================
 
     public List<String> generateComparisons(String sourceText, int count) {
-        List<String> list = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            list.add("Generated comparison " + i);
+        // Build a prompt that asks the model to produce a JSON array of comparison statements.
+        String systemPrompt = "You are an AI that generates concise comparison statements for educational material.";
+        String truncated = sourceText.length() > properties.getMaxChars() ? sourceText.substring(0, properties.getMaxChars()) : sourceText;
+        String userPrompt = "Based on the following text, generate " + count + " short comparison beginnings. Each should end exactly with the phrase \"je ako\" and must NOT contain any word after it (e.g., \"X je ako\"). Return the result as a JSON array of strings.\n\nText:\n" + truncated;
+        // Call the model and get raw response
+        String rawResponse = chat(systemPrompt, userPrompt, 0.6);
+        // Extract JSON array from possibly wrapped response (code fences, surrounding text)
+        String cleaned = rawResponse.strip();
+        int startBracket = cleaned.indexOf('[');
+        int endBracket = cleaned.lastIndexOf(']');
+        if (startBracket == -1 || endBracket == -1 || endBracket <= startBracket) {
+            // Fallback to object extraction if array not found
+            int startObj = cleaned.indexOf('{');
+            int endObj = cleaned.lastIndexOf('}');
+            if (startObj == -1 || endObj == -1 || endObj <= startObj) {
+                throw new IllegalStateException("AI did not return a JSON array for comparisons.");
+            }
+            cleaned = cleaned.substring(startObj, endObj + 1);
+        } else {
+            cleaned = cleaned.substring(startBracket, endBracket + 1);
         }
-        return list;
+        JsonNode json;
+        try {
+            json = mapper.readTree(cleaned);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to parse AI response as JSON array.", e);
+        }
+        if (!json.isArray()) {
+            throw new IllegalStateException("AI did not return a JSON array for comparisons.");
+        }
+        List<String> rawResults = new ArrayList<>();
+        for (JsonNode node : json) {
+            rawResults.add(node.asText());
+        }
+        // Filter out AI error placeholders like "Unable to generate comparison..."
+        List<String> filtered = rawResults.stream()
+                .filter(txt -> !txt.toLowerCase().startsWith("unable to generate"))
+                .collect(java.util.stream.Collectors.toList());
+        if (filtered.isEmpty()) {
+            throw new IllegalStateException("AI could not generate any valid comparisons from the provided text.");
+        }
+        return filtered;
     }
 
+
     public ScoreResult scoreAnswer(String comparisonText, String answerText) {
-        int percent = 80;
-        String shortText = "Answer evaluated";
-        List<String> good = List.of("Clear reasoning", "Relevant examples");
-        List<String> bad = List.of("Missing details");
+        // Prompt the model to evaluate the answer and return structured feedback.
+        String systemPrompt = "You are an AI evaluator that assesses answers to comparison questions.";
+        String userPrompt = "Comparison: \"" + comparisonText + "\"\nAnswer: \"" + answerText + "\"\n\nEvaluate the answer and provide a JSON object with the following fields:\n- percentScore (integer 0‑100)\n- shortText (brief summary of the evaluation)\n- goodThings (array of positive feedback strings)\n- badThings (array of constructive criticism strings).";
+        JsonNode json = askForJson(systemPrompt, userPrompt, 0.5);
+        int percent = json.path("percentScore").asInt(0);
+        String shortText = json.path("shortText").asText("");
+        List<String> good = new ArrayList<>();
+        JsonNode goodNode = json.path("goodThings");
+        if (goodNode.isArray()) {
+            for (JsonNode node : goodNode) {
+                good.add(node.asText());
+            }
+        }
+        List<String> bad = new ArrayList<>();
+        JsonNode badNode = json.path("badThings");
+        if (badNode.isArray()) {
+            for (JsonNode node : badNode) {
+                bad.add(node.asText());
+            }
+        }
         return new ScoreResult(percent, shortText, good, bad);
     }
 }

@@ -7,8 +7,8 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "filename": "sample.txt",
-  "filePath": "545237fa-2e69-4dbd-ad79-5c443cfd3237.txt"
+  "filePath": "e2a54fb7-159a-41ae-a14e-a73653b62fe4.txt",
+  "filename": "sample.txt"
 }
 > {% client.global.set("studyMaterialId", response.body["id"]) %}
 

@@ -36,6 +36,7 @@ public class ComparisonController {
     private final ComparisonLikeRepository likeRepository;
     private final UserRepository userRepository;
     private final StudyMaterialRepository studyMaterialRepository;
+    private final com.example.kofistackbe.config.FileStorageProperties fileStorageProperties;
     private final AiService aiService;
 
     public ComparisonController(ComparisonRepository comparisonRepository,
@@ -43,12 +44,14 @@ public class ComparisonController {
                                ComparisonLikeRepository likeRepository,
                                UserRepository userRepository,
                                StudyMaterialRepository studyMaterialRepository,
+                               com.example.kofistackbe.config.FileStorageProperties fileStorageProperties,
                                AiService aiService) {
         this.comparisonRepository = comparisonRepository;
         this.answerRepository = answerRepository;
         this.likeRepository = likeRepository;
         this.userRepository = userRepository;
         this.studyMaterialRepository = studyMaterialRepository;
+        this.fileStorageProperties = fileStorageProperties;
         this.aiService = aiService;
     }
 
@@ -61,8 +64,11 @@ public class ComparisonController {
             StudyMaterialEntity material = studyMaterialRepository.findById(req.idStudyMaterial())
                     .orElseThrow(() -> new IllegalArgumentException("Study material not found"));
 
-            // In a real implementation we would read the file content. Here we use a placeholder.
-            String placeholderText = "Placeholder content from study material " + material.getId();
+            // Load the actual study material file content
+            java.nio.file.Path filePath = java.nio.file.Paths.get(fileStorageProperties.getUploadDir())
+                    .resolve(material.getFilePath())
+                    .normalize();
+            String placeholderText = java.nio.file.Files.readString(filePath);
 
             List<String> generated = aiService.generateComparisons(placeholderText, req.numberOfComparisons());
 
@@ -173,7 +179,15 @@ public class ComparisonController {
                 answers = answers.subList(0, topCount);
             }
             List<TopAnswerDto> result = answers.stream()
-                    .map(a -> new TopAnswerDto(a, likeRepository.countByComparisonAnswer_Id(a.getId())))
+                    .map(a -> new TopAnswerDto(
+                            a.getId(),
+                            a.getUser() != null ? a.getUser().getId() : null,
+                            a.getUser() != null ? a.getUser().getName() : null,
+                            a.getUser() != null ? a.getUser().getSurname() : null,
+                            a.getText(),
+                            a.getScore(),
+                            likeRepository.countByComparisonAnswer_Id(a.getId())
+                    ))
                     .collect(Collectors.toList());
             return ResponseEntity.ok(result);
         } catch (Exception e) {

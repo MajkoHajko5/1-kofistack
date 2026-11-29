@@ -10,7 +10,7 @@ Content-Type: multipart/form-data; boundary=boundary123
 Content-Disposition: form-data; name="file"; filename="sample.txt"
 Content-Type: text/plain
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Front je FIFO princíp. Zásobník je LIFO princíp.
 --boundary123--
 
 ### Upload Multiple Files ("files" part)

@@ -167,3 +167,11 @@
 @media (prefers-reduced-motion: reduce) {
   .mm * { animation: none !important; transition: none !important; }
 }
+
+/* nápoveda pod stolom pri nesprávnej dvojici (miesto je rezervované, aby karty neposkakovali) */
+.mm-hint {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 1.5rem; margin: 1rem 0 0; font-size: 0.92rem; font-weight: 600; color: #fecaca;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.mm-hint.is-visible { opacity: 1; transform: none; }

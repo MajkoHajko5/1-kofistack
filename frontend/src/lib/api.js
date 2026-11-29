@@ -15,7 +15,6 @@ export async function loginRequest(email, password) {
             const error = await response.json();
             message = error.message || error.error || message;
         } catch {
-            // Backend nemusel vrátiť JSON error response.
         }
         throw new Error(message);
     }

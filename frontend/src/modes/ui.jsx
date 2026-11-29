@@ -1,5 +1,5 @@
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 
 const TOKEN_RE =
@@ -22,6 +22,7 @@ function highlight(line) {
   return parts.length ? parts : ' ';
 }
 
+// Kód s číslami riadkov a zvýraznením vybraných riadkov
 export function CodeView({ code, title, lang, highlightLines = [], startLine = 1, maxHeight, scrollTo }) {
   const activeRef = useRef(null);
   useEffect(() => {
@@ -58,7 +59,7 @@ export function CodeView({ code, title, lang, highlightLines = [], startLine = 1
   );
 }
 
-
+// Chatová bublina
 export function Bubble({ from = 'ai', name, children, tone }) {
   const icon = from === 'ai' ? 'pi pi-sparkles' : from === 'client' ? 'pi pi-briefcase' : null;
   return (
@@ -72,7 +73,7 @@ export function Bubble({ from = 'ai', name, children, tone }) {
   );
 }
 
-
+// Kruhové skóre
 export function ScoreRing({ value, max = 100, label, size = 120, color = 'var(--sf-primary)' }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
@@ -88,7 +89,7 @@ export function ScoreRing({ value, max = 100, label, size = 120, color = 'var(--
   );
 }
 
-
+// Kroky / priebeh (1 / 5)
 export function Steps({ total, current, labels }) {
   return (
     <div className="steps-bar" aria-label={`Krok ${current + 1} z ${total}`}>
@@ -102,6 +103,7 @@ export function Steps({ total, current, labels }) {
   );
 }
 
+// Karta s nadpisom
 export function Panel({ title, icon, actions, children, className = '', dark = false }) {
   return (
     <section className={`m-panel ${dark ? 'm-panel--dark' : ''} ${className}`}>
@@ -116,7 +118,7 @@ export function Panel({ title, icon, actions, children, className = '', dark = f
   );
 }
 
-
+// Štatistika (číslo + popis)
 export function Stat({ icon, value, label, color = 'indigo' }) {
   return (
     <div className="m-stat">
@@ -129,7 +131,7 @@ export function Stat({ icon, value, label, color = 'indigo' }) {
   );
 }
 
-
+// Poznámka „ukážkový obsah“
 export function DemoNote({ children }) {
   return (
     <div className="demo-note">
@@ -139,8 +141,69 @@ export function DemoNote({ children }) {
   );
 }
 
+// Odstránenie diakritiky pri porovnávaní odpovedí
 export const normalize = (s) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 export const formatTime = (sec) =>
   `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+// ---------- AI: načítavanie a informácia o zdroji obsahu ----------
+const AI_TIPS = [
+  'Čítam tvoje materiály…',
+  'Vyberám najdôležitejšie pojmy…',
+  'Vymýšľam otázky a nesprávne možnosti…',
+  'Kontrolujem, či sa všetko dá z látky odvodiť…',
+];
+
+export function AiLoading({ files = [], title = 'AI pripravuje hru z tvojich materiálov' }) {
+  const [tip] = useStateTip();
+  return (
+    <div className="ai-loading" role="status" aria-live="polite">
+      <div className="ai-loading__orb" aria-hidden="true">
+        <span /><span /><span />
+        <i className="pi pi-sparkles" />
+      </div>
+      <h3>{title}</h3>
+      <p className="ai-loading__tip" key={tip}>{AI_TIPS[tip % AI_TIPS.length]}</p>
+      {files.length > 0 && (
+        <div className="ai-loading__files">
+          {files.slice(0, 4).map((f) => <span key={f.id}><i className="pi pi-file" /> {f.name}</span>)}
+          {files.length > 4 && <span>+{files.length - 4}</span>}
+        </div>
+      )}
+      <small>Zvyčajne to trvá 10 – 40 sekúnd.</small>
+    </div>
+  );
+}
+
+function useStateTip() {
+  const [tip, setTip] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTip((x) => x + 1), 2600);
+    return () => clearInterval(t);
+  }, []);
+  return [tip];
+}
+
+/** Malý pruh nad hrou: odkiaľ je obsah (AI / ukážka) + tlačidlo na nové vygenerovanie. */
+export function AiSourceBar({ ai, files = [], dark = false, task = false }) {
+  const isAi = ai.status === 'ai';
+  const failed = ai.status === 'demo' && ai.error;
+  return (
+    <div className={`ai-bar ${isAi ? 'is-ai' : failed ? 'is-error' : 'is-demo'} ${dark ? 'ai-bar--dark' : ''}`}>
+      <i className={isAi ? 'pi pi-sparkles' : failed ? 'pi pi-exclamation-triangle' : 'pi pi-info-circle'} />
+      <span>
+        {isAi && task && <>Novú úlohu práve vygenerovala AI{files.length ? ' (inšpirovaná tvojím kódom)' : ''}.</>}
+        {isAi && !task && <>Vygenerované AI z {files.length === 1 ? `„${files[0].name}“` : `${files.length} materiálov`}</>}
+        {failed && <>AI teraz nie je dostupná ({ai.error}). {task ? 'Skúšaš ukážkovú úlohu.' : 'Hráš ukážkovú verziu.'}</>}
+        {!isAi && !failed && <>Ukážkový obsah. Nahraj k predmetu materiály a AI vytvorí hru z nich.</>}
+      </span>
+      {(files.length > 0 || task) && (
+        <button type="button" onClick={ai.reload}>
+          <i className={isAi && task ? 'pi pi-sparkles' : 'pi pi-refresh'} /> {isAi ? (task ? 'Nová úloha' : 'Vygenerovať nanovo') : 'Skúsiť znova'}
+        </button>
+      )}
+    </div>
+  );
+}

@@ -15,7 +15,7 @@
     border: 1px solid #252a52; padding: 1.25rem; display: grid; gap: 1.25rem;
     box-shadow: 0 30px 70px -30px rgba(5, 6, 20, 0.9);
 }
-.er::after {
+.er::after { /* jemný šum / vinetácia */
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
@@ -35,7 +35,7 @@
 }
 .er-btn.p-button:enabled:hover { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1f1300; }
 
-
+/* ---------- INTRO ---------- */
 .er--intro, .er--end { min-height: 560px; place-items: center; }
 .er-intro, .er-end { max-width: 620px; text-align: center; display: grid; justify-items: center; gap: 1.1rem; padding: 2rem 1rem; }
 .er-intro__badge {
@@ -56,7 +56,7 @@
 .er-intro__rules strong { font-size: 1.05rem; }
 .er-intro__rules span { font-size: 0.78rem; color: var(--er-muted); }
 
-
+/* ---------- HUD ---------- */
 .er-hud { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .er-hud__timer {
     font-family: var(--er-mono); font-size: 1.5rem; font-weight: 800; display: inline-flex; gap: 0.55rem; align-items: center;
@@ -84,7 +84,7 @@
 .er-hint:disabled { opacity: 0.4; cursor: not-allowed; }
 .er-hint:not(:disabled):hover { background: rgba(251, 191, 36, 0.2); }
 
-
+/* ---------- SCÉNA ---------- */
 .er-scene {
     position: relative; border-radius: 18px; overflow: hidden; padding: 2.5rem 1.5rem 0;
     background:
@@ -107,7 +107,7 @@
     border-top: 2px solid #2b3060;
 }
 
-
+/* Dvere */
 .er-door { display: grid; justify-items: center; gap: 0.45rem; }
 .er-door__plate {
     font-family: var(--er-mono); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.1em; color: #c7cbea;
@@ -119,7 +119,7 @@
     border: 7px solid #3b2a1c; border-bottom: none; border-radius: 6px 6px 0 0;
     background: #05060c; box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9), 0 0 0 2px #22180f;
 }
-.er-door__light {
+.er-door__light { /* svetlo za dverami */
     position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.6rem; color: rgba(52, 211, 153, 0);
     background: radial-gradient(circle at 50% 60%, rgba(52, 211, 153, 0), transparent 70%); transition: all 0.6s ease 0.3s;
 }
@@ -155,7 +155,7 @@
 .er-door.is-current .er-door__name { color: var(--er-amber); }
 .er-door.is-open .er-door__name { color: var(--er-green); }
 
-
+/* ---------- TERMINÁL S OTÁZKOU ---------- */
 .er-terminal {
     border-radius: 18px; overflow: hidden; background: #05060f; border: 1px solid #2b3060;
     box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.08), inset 0 0 60px rgba(52, 211, 153, 0.05);
@@ -187,7 +187,7 @@
 .er-option.is-right .er-option__key { background: var(--er-green); color: #052e1f; border-color: transparent; }
 .er-option.is-hidden { opacity: 0.18; text-decoration: line-through; cursor: not-allowed; }
 
-
+/* ---------- TREZOR + ČÍSELNÍK ---------- */
 .er-vault { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); padding: 1rem 0; }
 .er-vault__door {
     width: 230px; height: 230px; border-radius: 50%; display: grid; place-items: center; position: relative;
@@ -220,7 +220,7 @@
 .er-key--ok { background: linear-gradient(180deg, #34d399, #059669); border-color: #10b981; color: #052e1f; }
 .er-key--del { background: linear-gradient(180deg, #5b3a3a, #3f2626); border-color: #7a4b4b; color: #fecaca; }
 
-
+/* ---------- KONIEC ---------- */
 .er-end { position: relative; }
 .er-end__icon { width: 92px; height: 92px; border-radius: 26px; display: grid; place-items: center; font-size: 2.4rem; }
 .er--end.is-win .er-end__icon { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1f1300; box-shadow: 0 0 60px rgba(251, 191, 36, 0.6); }
@@ -241,7 +241,7 @@
 .er-end__stats span { font-size: 0.75rem; color: var(--er-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .er-end__stats strong { font-family: var(--er-mono); font-size: 1.3rem; }
 
-
+/* ---------- Responzívnosť ---------- */
 @media (max-width: 760px) {
     .er-options { grid-template-columns: 1fr; }
     .er-vault { grid-template-columns: 1fr; justify-items: center; }

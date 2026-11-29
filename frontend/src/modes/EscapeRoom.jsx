@@ -1,6 +1,7 @@
-
 import { useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
+import { useAiContent, isText, clean } from '../lib/ai.js';
+import { AiLoading, AiSourceBar } from './ui.jsx';
 import './escape.css';
 
 const TIME_LIMIT = 5 * 60; // 5 minút
@@ -8,7 +9,7 @@ const LIVES = 3;
 const HINTS = 2;
 const HINT_COST = 30; // sekúnd
 
-const ROOMS = [
+const DEMO_ROOMS = [
     { name: 'Knižnica', icon: 'pi pi-book', q: 'Ktorá štruktúra pracuje na princípe FIFO?', options: ['Zásobník', 'Fronta', 'Strom', 'Graf'], correct: 1, digit: 4 },
     { name: 'Serverovňa', icon: 'pi pi-server', q: 'Aká je zložitosť binárneho vyhľadávania?', options: ['O(n)', 'O(n²)', 'O(log n)', 'O(1)'], correct: 2, digit: 7 },
     { name: 'Laboratórium', icon: 'pi pi-sync', q: 'Čo musí mať každá rekurzívna funkcia?', options: ['Cyklus', 'Ukončovaciu podmienku', 'Globálnu premennú', 'Výnimku'], correct: 1, digit: 1 },
@@ -16,9 +17,36 @@ const ROOMS = [
     { name: 'Riadiaca miestnosť', icon: 'pi pi-sliders-h', q: 'Čo vráti výraz 7 % 3?', options: ['1', '2', '2.33', '0'], correct: 0, digit: 3 },
 ];
 
+const ROOM_STYLES = [
+    { name: 'Knižnica', icon: 'pi pi-book' },
+    { name: 'Serverovňa', icon: 'pi pi-server' },
+    { name: 'Laboratórium', icon: 'pi pi-sync' },
+    { name: 'Archív', icon: 'pi pi-box' },
+    { name: 'Riadiaca miestnosť', icon: 'pi pi-sliders-h' },
+];
+
+
+function normalizeRooms(raw) {
+    const list = Array.isArray(raw?.questions) ? raw.questions : [];
+    const rooms = list
+        .filter((x) => isText(x?.q) && Array.isArray(x.options) && x.options.length >= 2 && x.options.every(isText)
+            && Number.isInteger(x.correct) && x.correct >= 0 && x.correct < x.options.length)
+        .slice(0, 5)
+        .map((x, i) => ({
+            ...ROOM_STYLES[i % ROOM_STYLES.length],
+            q: clean(x.q),
+            options: x.options.slice(0, 4).map(clean),
+            correct: Math.min(x.correct, 3),
+            digit: 1 + Math.floor(Math.random() * 9),
+        }));
+    return rooms.length >= 3 ? rooms : null;
+}
+
 const fmt = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
-export default function EscapeRoom() {
+export default function EscapeRoom({ files = [] }) {
+    const ai = useAiContent('unikovka', files, DEMO_ROOMS, normalizeRooms);
+    const ROOMS = ai.data;
     const [phase, setPhase] = useState('intro'); // intro | play | vault | win | lose
     const [room, setRoom] = useState(0);
     const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
@@ -34,7 +62,6 @@ export default function EscapeRoom() {
 
     const secret = ROOMS.map((r) => r.digit).join('');
 
-    // Odpočet času
     useEffect(() => {
         if (phase !== 'play' && phase !== 'vault') return;
         const t = setInterval(() => setTimeLeft((s) => s - 1), 1000);
@@ -98,13 +125,16 @@ export default function EscapeRoom() {
             }
             return;
         }
-        if (code.length < 5) setCode(code + key);
+        if (code.length < ROOMS.length) setCode(code + key);
     };
 
     const stars = mistakes === 0 && timeLeft > TIME_LIMIT / 2 ? 3 : mistakes <= 2 ? 2 : 1;
     const used = TIME_LIMIT - timeLeft;
     const lowTime = timeLeft <= 60;
 
+    if (ai.status === 'loading') {
+        return <AiLoading files={files} title="AI stavia únikovku z tvojich materiálov" />;
+    }
 
     if (phase === 'intro') {
         return (
@@ -113,7 +143,7 @@ export default function EscapeRoom() {
                     <span className="er-intro__badge"><i className="pi pi-lock" /> Únikovka</span>
                     <h2>Zamkli ťa v budove fakulty</h2>
                     <p>
-                        Je 23:47 a všetky dvere sú zamknuté. Prejdi <strong>5 miestností</strong>. Za každými dverami
+                        Je 23:47 a všetky dvere sú zamknuté. Prejdi <strong>{ROOMS.length} miestností</strong>. Za každými dverami
                         je otázka z tvojej látky a správna odpoveď prezradí jednu číslicu kódu od východu.
                     </p>
                     <div className="er-intro__rules">
@@ -121,12 +151,12 @@ export default function EscapeRoom() {
                         <div><i className="pi pi-heart-fill" /><strong>3 životy</strong><span>za zlú odpoveď</span></div>
                         <div><i className="pi pi-lightbulb" /><strong>2 nápovedy</strong><span>stoja 30 sekúnd</span></div>
                     </div>
+                    <AiSourceBar ai={ai} files={files} dark />
                     <Button label="Vstúpiť do budovy" icon="pi pi-sign-in" size="large" className="er-btn" onClick={start} />
                 </div>
             </div>
         );
     }
-
 
     if (phase === 'win' || phase === 'lose') {
         const win = phase === 'win';
@@ -173,7 +203,6 @@ export default function EscapeRoom() {
                     </button>
                 </div>
             </div>
-
 
             <div className="er-scene">
                 <div className="er-lamp" aria-hidden="true" />
@@ -226,7 +255,7 @@ export default function EscapeRoom() {
                     </div>
                     <div className="er-keypad">
                         <div className={`er-keypad__lcd ${lcd === 'CHYBA' ? 'is-bad' : lcd === 'OK' ? 'is-ok' : ''}`}>
-                            {lcd || code.padEnd(5, '_').split('').join(' ')}
+                            {lcd || code.padEnd(ROOMS.length, '_').split('').join(' ')}
                         </div>
                         <p className="er-keypad__hint">Zadaj kód z nájdených číslic</p>
                         <div className="er-keypad__keys">

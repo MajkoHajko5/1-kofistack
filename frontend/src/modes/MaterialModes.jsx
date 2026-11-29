@@ -3,9 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputText } from 'primereact/inputtext';
-import { Bubble, ScoreRing, Steps, Panel, Stat, DemoNote, normalize, formatTime } from './ui.jsx';
+import { Bubble, ScoreRing, Steps, Panel, Stat, DemoNote, normalize, formatTime, AiLoading, AiSourceBar } from './ui.jsx';
+import { useAiContent, isText, clean, evaluateAnalogy, saveAnalogy, fetchAnalogies, evaluateExplanation } from '../lib/ai.js';
+import { getUser } from '../lib/storage.js';
 
-
+// Pomocné: stopky
 function useTimer(running) {
   const [sec, setSec] = useState(0);
   useEffect(() => {
@@ -19,7 +21,7 @@ function useTimer(running) {
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
 
-const THESES = [
+const DEMO_THESES = [
   {
     text: 'Agilný vývoj je pre študentský projekt lepší ako waterfall.',
     counters: [
@@ -54,7 +56,7 @@ const rateArgument = (text) => {
   return Math.min(100, Math.round(s));
 };
 
-export function Debate() {
+function DebateGame({ THESES }) {
   const [thesis, setThesis] = useState(null);
   const [round, setRound] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -65,7 +67,6 @@ export function Debate() {
   if (!thesis) {
     return (
       <div className="m-stack">
-        <DemoNote>Tvrdenia sa po napojení AI vyberú z tvojich materiálov.</DemoNote>
         <h2 className="m-title">Vyber si tvrdenie, ktoré budeš obhajovať</h2>
         <div className="thesis-grid">
           {THESES.map((t, i) => (
@@ -160,126 +161,279 @@ export function Debate() {
 
 const FILLERS = /\b(ehm|eee|proste|vlastne|asi|akoze|nejako|tak nejak|neviem)\b/g;
 
-function analyse(segments) {
+const DEMO_TOPICS = [
+  { topic: 'Vysvetli, ako funguje rekurzia', points: ['Funkcia volá sama seba', 'Potrebuje ukončovaciu podmienku', 'Problém sa zmenšuje pri každom volaní', 'Volania sa ukladajú na zásobník'] },
+  { topic: 'Opíš dátovú štruktúru zásobník', points: ['Princíp LIFO', 'Operácie push a pop', 'Pracuje sa len s vrchom', 'Príklad použitia: volania funkcií'] },
+  { topic: 'Vysvetli rozdiel medzi triedou a objektom', points: ['Trieda je šablóna', 'Objekt je inštancia triedy', 'Objekt má vlastný stav', 'Z jednej triedy viac objektov'] },
+];
 
+// { topics: [{ topic, points: [] }] }
+function normalizeTopics(raw) {
+  const list = (Array.isArray(raw?.topics) ? raw.topics : [])
+    .filter((t) => isText(t?.topic) && Array.isArray(t.points) && t.points.filter(isText).length >= 2)
+    .slice(0, 4)
+    .map((t) => ({ topic: clean(t.topic), points: t.points.filter(isText).slice(0, 6).map(clean) }));
+  return list.length ? list : null;
+}
+
+// Náhradné hodnotenie bez AI – len podľa výplňových slov
+function analyseLocally(segments) {
   return segments.map((s) => {
     const t = normalize(s.text);
     const fill = (t.match(FILLERS) || []).length;
-    let level = 'good';
-    let note = 'Jasné a sebaisté vysvetlenie.';
-    if (/neviem|nie som si isty|zabudol/.test(t)) { level = 'bad'; note = 'Tu si sa stratil. Túto časť si zopakuj.'; }
-    else if (fill >= 2 || t.split(' ').length < 4) { level = 'warn'; note = 'Váhanie a výplňové slová. Možno si tu neistý.'; }
-    return { ...s, level, note };
+    if (/neviem|nie som si isty|zabudol/.test(t)) return { ...s, level: 'bad', note: 'Tu si sa stratil. Túto časť si zopakuj.' };
+    if (fill >= 2 || t.split(' ').length < 4) return { ...s, level: 'warn', note: 'Váhanie alebo príliš krátka veta.' };
+    return { ...s, level: 'good', note: '' };
   });
 }
 
-export function VoiceTimeline() {
-  const [topic, setTopic] = useState('Vysvetli, ako funguje rekurzia');
+const SpeechRecognitionApi = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+
+function VoiceGame({ TOPICS, files }) {
+  const [topicIdx, setTopicIdx] = useState(0);
+  const [topic, setTopic] = useState(TOPICS[0].topic);
   const [recording, setRecording] = useState(false);
   const [segments, setSegments] = useState([]);
+  const [interim, setInterim] = useState('');
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [message, setMessage] = useState('');
   const [sec, setSec] = useTimer(recording);
   const recRef = useRef(null);
+  const wantRef = useRef(false); // používateľ chce nahrávať – po pauze mikrofón znova zapneme
   const startRef = useRef(0);
-  const supported = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const interimRef = useRef(''); // rozpracovaná veta – pri pauze alebo stope ju uložíme
+  const points = TOPICS[topicIdx]?.points || [];
+
+  // Uloží rozpracovaný text ako vetu (niektoré prehliadače, napr. Edge, vetu nikdy neoznačia ako hotovú)
+  const flushInterim = () => {
+    const text = interimRef.current.trim();
+    interimRef.current = '';
+    setInterim('');
+    if (text) {
+      const t = Math.round((Date.now() - startRef.current) / 1000);
+      setSegments((prev) => [...prev, { t, text }]);
+    }
+  };
+
+  useEffect(() => () => { wantRef.current = false; recRef.current?.stop(); }, []);
+
+  const pickTopic = (i) => {
+    if (recording) return;
+    setTopicIdx(i); setTopic(TOPICS[i].topic); setSegments([]); setTyped(''); setResult(null); setMessage(''); setSec(0);
+  };
 
   const start = () => {
-    setSegments([]); setResult(null); setSec(0);
-    if (supported) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const rec = new SR();
-      rec.lang = 'sk-SK'; rec.continuous = true; rec.interimResults = false;
-      startRef.current = Date.now();
-      rec.onresult = (e) => {
-        const r = e.results[e.results.length - 1];
-        if (r.isFinal) setSegments((prev) => [...prev, { t: Math.round((Date.now() - startRef.current) / 1000), text: r[0].transcript }]);
+    setSegments([]); setResult(null); setMessage(''); setInterim(''); setSec(0);
+    if (!SpeechRecognitionApi) return;
+    const rec = new SpeechRecognitionApi();
+    rec.lang = 'sk-SK';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      let live = '';
+      for (let k = e.resultIndex; k < e.results.length; k++) {
+        const r = e.results[k];
+        if (!r || !r[0]) continue;
+        const text = r[0].transcript.trim();
+        if (r.isFinal) {
+          if (text) {
+            const t = Math.round((Date.now() - startRef.current) / 1000);
+            setSegments((prev) => [...prev, { t, text }]);
+          }
+        } else {
+          live += r[0].transcript;
+        }
+      }
+      interimRef.current = live;
+      setInterim(live);
+    };
+    rec.onerror = (e) => {
+      const messages = {
+        'not-allowed': 'Prehliadač nepovolil mikrofón. Klikni na ikonu vľavo od adresy a povoľ ho.',
+        'service-not-allowed': 'Prehliadač nepovolil rozpoznávanie reči. Skús Google Chrome.',
+        'audio-capture': 'Nenašiel sa mikrofón. Skontroluj, či je pripojený a povolený vo Windows.',
+        network: 'Rozpoznávanie reči potrebuje internet (Chrome a Edge ho robia na svojich serveroch).',
+        'language-not-supported': 'Prehliadač nepodporuje slovenčinu. Skús Google Chrome.',
       };
-      rec.onend = () => setRecording(false);
-      rec.start();
-      recRef.current = rec;
-    }
-    setRecording(true);
+      if (e.error === 'no-speech' || e.error === 'aborted') return; // ticho – mikrofón len znova zapneme
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) wantRef.current = false;
+      setMessage(messages[e.error] || `Chyba rozpoznávania reči: ${e.error}`);
+    };
+    rec.onend = () => {
+      flushInterim();
+      if (wantRef.current) {
+        try { rec.start(); return; } catch { /* nepodarilo sa – ukončíme */ }
+      }
+      setRecording(false);
+    };
+    startRef.current = Date.now();
+    wantRef.current = true;
+    recRef.current = rec;
+    try { rec.start(); setRecording(true); } catch { setMessage('Mikrofón sa nepodarilo spustiť.'); }
   };
 
   const stop = () => {
-    recRef.current?.stop();
+    wantRef.current = false;
+    recRef.current?.stop(); // onend uloží aj rozpracovanú vetu
     setRecording(false);
+    setTimeout(flushInterim, 400); // poistka, ak by prehliadač onend nezavolal
   };
 
-  const evaluate = () => {
-    let segs = segments;
-    if (!segs.length && typed.trim()) {
-      let t = 0;
-      segs = typed.split(/(?<=[.!?])\s+/).filter(Boolean).map((text) => {
-        const s = { t, text };
-        t += Math.max(2, Math.round(text.split(' ').length / 2.3));
-        return s;
+  const collectSegments = () => {
+    if (segments.length) return segments;
+    if (!typed.trim()) return [];
+    let t = 0;
+    return typed.split(/(?<=[.!?])\s+/).filter((x) => x.trim()).map((text) => {
+      const seg = { t, text: text.trim() };
+      t += Math.max(2, Math.round(text.split(' ').length / 2.3));
+      return seg;
+    });
+  };
+
+  const evaluate = async () => {
+    const segs = collectSegments();
+    if (!segs.length) {
+      setMessage(SpeechRecognitionApi ? 'Najprv stlač mikrofón a niečo povedz.' : 'Najprv napíš svoj výklad.');
+      return;
+    }
+    setMessage('');
+    setEvaluating(true);
+    try {
+      const res = await evaluateExplanation(files, { topic, points, segments: segs });
+      const byIndex = new Map((res.segments || []).map((x) => [Number(x.i), x]));
+      const evaluated = segs.map((sg, i) => {
+        const r = byIndex.get(i) || {};
+        const level = ['good', 'warn', 'bad'].includes(r.level) ? r.level : 'good';
+        return { ...sg, level, note: isText(r.note) ? clean(r.note) : '' };
+      });
+      setResult({
+        segments: evaluated,
+        score: Math.max(0, Math.min(100, Math.round(Number(res.score) || 0))),
+        covered: (res.covered || []).filter(isText),
+        missing: (res.missing || []).filter(isText),
+        summary: isText(res.summary) ? res.summary : '',
+        ai: true,
+      });
+    } catch (e) {
+      const evaluated = analyseLocally(segs);
+      setResult({
+        segments: evaluated,
+        score: Math.round((evaluated.filter((x) => x.level === 'good').length / evaluated.length) * 100),
+        covered: [], missing: [], summary: '', ai: false, error: e.message,
       });
     }
-    if (!segs.length) segs = DEMO_SPEECH;
-    setResult(analyse(segs));
+    setEvaluating(false);
   };
 
-  const total = result ? Math.max(1, result[result.length - 1].t + 4) : 1;
-  const goodPct = result ? Math.round((result.filter((s) => s.level === 'good').length / result.length) * 100) : 0;
+  const res = result;
+  const total = res ? Math.max(1, res.segments[res.segments.length - 1].t + 4) : 1;
+  const count = (lvl) => (res ? res.segments.filter((x) => x.level === lvl).length : 0);
+  const canEvaluate = !recording && !evaluating && (segments.length > 0 || typed.trim());
 
   return (
     <div className="m-stack">
       <Panel className="voice-panel">
-        <label className="mirror-label" htmlFor="topic"><i className="pi pi-bookmark" /> Téma výkladu</label>
-        <InputText id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="w-full" />
+        <span className="mirror-label"><i className="pi pi-bookmark" /> Vyber tému výkladu</span>
+        <div className="topic-list">
+          {TOPICS.map((t, i) => (
+            <button key={i} type="button" className={`topic-item ${i === topicIdx ? 'is-active' : ''}`} onClick={() => pickTopic(i)} disabled={recording}>
+              <span className="topic-item__num">{i + 1}</span>
+              <span>{t.topic}</span>
+            </button>
+          ))}
+        </div>
+        <InputText value={topic} onChange={(e) => setTopic(e.target.value)} className="w-full" disabled={recording} aria-label="Téma výkladu" />
 
         <div className="voice-center">
           <button type="button" className={`mic ${recording ? 'is-on' : ''}`} onClick={recording ? stop : start}
-            aria-label={recording ? 'Zastaviť nahrávanie' : 'Začať nahrávať'}>
+            disabled={!SpeechRecognitionApi || evaluating} aria-label={recording ? 'Zastaviť nahrávanie' : 'Začať nahrávať'}>
             <i className={recording ? 'pi pi-stop' : 'pi pi-microphone'} />
           </button>
           <div className="voice-time">{formatTime(sec)}</div>
-          <p className="muted">{recording ? 'Nahrávam… vysvetľuj, akoby si bol na skúške.' : 'Stlač mikrofón a vysvetli tému nahlas.'}</p>
+          <p className="muted">
+            {!SpeechRecognitionApi ? 'Tvoj prehliadač nepodporuje rozpoznávanie reči (použi Chrome alebo Edge). Výklad môžeš napísať.'
+              : recording ? 'Nahrávam… vysvetľuj, akoby si bol na skúške. Na konci stlač stop.'
+                : 'Stlač mikrofón a vysvetli tému nahlas.'}
+          </p>
+          {recording && (
+            <p className="voice-live">
+              <span className="voice-live__dot" /> Počúvam · zachytené vety: <b>{segments.length}</b>
+            </p>
+          )}
           {recording && <div className="wave">{Array.from({ length: 24 }).map((_, i) => <span key={i} style={{ animationDelay: `${i * 0.05}s` }} />)}</div>}
         </div>
 
-        {segments.length > 0 && (
+        {(segments.length > 0 || interim) && (
           <div className="transcript">
             {segments.map((s, i) => <p key={i}><span>{formatTime(s.t)}</span> {s.text}</p>)}
+            {interim && <p className="transcript__live"><span>…</span> {interim}</p>}
           </div>
         )}
 
-        {!supported && (
-          <InputTextarea autoResize rows={3} value={typed} onChange={(e) => setTyped(e.target.value)}
-            placeholder="Tvoj prehliadač nepodporuje rozpoznávanie reči. Napíš výklad sem (alebo nechaj prázdne pre ukážku)." className="w-full" />
+        {!SpeechRecognitionApi && (
+          <InputTextarea autoResize rows={4} value={typed} onChange={(e) => setTyped(e.target.value)}
+            placeholder="Napíš svoj výklad sem…" className="w-full" />
         )}
 
+        {message && <div className="voice-message"><i className="pi pi-exclamation-circle" /> {message}</div>}
+
         <div className="m-actions">
-          <Button label="Vyhodnotiť výklad" icon="pi pi-chart-bar" className="btn-primary" size="large" onClick={evaluate} disabled={recording} />
+          <Button label={evaluating ? 'AI hodnotí výklad…' : 'Vyhodnotiť výklad'} icon={evaluating ? 'pi pi-spin pi-spinner' : 'pi pi-chart-bar'}
+            className="btn-primary" size="large" onClick={evaluate} disabled={!canEvaluate} />
+          {segments.length > 0 && !recording && !evaluating && (
+            <Button label="Nahrať znova" icon="pi pi-refresh" text onClick={() => { setSegments([]); setResult(null); setSec(0); }} />
+          )}
         </div>
       </Panel>
 
-      {result && (
+      {res && (
         <Panel title="Časová os pochopenia" icon="pi pi-clock">
+          {!res.ai && (
+            <div className="voice-message"><i className="pi pi-info-circle" /> AI nebola dostupná ({res.error}). Hodnotené len podľa váhania v reči.</div>
+          )}
+
+          <div className="voice-score">
+            <ScoreRing value={res.score} label="výklad" size={110} />
+            <div>
+              <h4>{res.score >= 80 ? 'Výborný výklad!' : res.score >= 55 ? 'Dobrý základ, niečo chýba' : 'Túto tému si ešte zopakuj'}</h4>
+              {res.summary && <p>{res.summary}</p>}
+            </div>
+          </div>
+
           <div className="timeline">
-            {result.map((s, i) => {
-              const end = result[i + 1]?.t ?? total;
-              return (
-                <div key={i} className={`timeline__seg is-${s.level}`} style={{ flexGrow: Math.max(1, end - s.t) }}
-                  title={`${formatTime(s.t)} – ${s.note}`} />
-              );
+            {res.segments.map((s, i) => {
+              const end = res.segments[i + 1]?.t ?? total;
+              return <div key={i} className={`timeline__seg is-${s.level}`} style={{ flexGrow: Math.max(1, end - s.t) }} title={`${formatTime(s.t)} – ${s.text}`} />;
             })}
           </div>
           <div className="timeline__axis"><span>00:00</span><span>{formatTime(total)}</span></div>
 
           <div className="timeline-stats">
-            <Stat icon="pi pi-check-circle" value={`${goodPct} %`} label="sebaisté časti" color="green" />
-            <Stat icon="pi pi-exclamation-triangle" value={result.filter((s) => s.level === 'warn').length} label="miesta váhania" color="amber" />
-            <Stat icon="pi pi-times-circle" value={result.filter((s) => s.level === 'bad').length} label="miesta, kde si sa stratil" color="rose" />
+            <Stat icon="pi pi-check-circle" value={count('good')} label="správne vety" color="green" />
+            <Stat icon="pi pi-exclamation-triangle" value={count('warn')} label="nepresné / mimo témy" color="amber" />
+            <Stat icon="pi pi-times-circle" value={count('bad')} label="chybné vety" color="rose" />
           </div>
 
+          {res.ai && (res.covered.length > 0 || res.missing.length > 0) && (
+            <div className="points-check">
+              <div>
+                <h4 className="ok"><i className="pi pi-check-circle" /> Čo si vysvetlil</h4>
+                <ul>{res.covered.length ? res.covered.map((p) => <li key={p}>{p}</li>) : <li className="muted">Zatiaľ nič z kľúčových bodov</li>}</ul>
+              </div>
+              <div>
+                <h4 className="bad"><i className="pi pi-exclamation-circle" /> Čo ti chýbalo</h4>
+                <ul>{res.missing.length ? res.missing.map((p) => <li key={p}>{p}</li>) : <li className="muted">Nič, pokryl si všetko!</li>}</ul>
+              </div>
+            </div>
+          )}
+
           <ul className="moments">
-            {result.filter((s) => s.level !== 'good').map((s, i) => (
+            {res.segments.map((s, i) => (
               <li key={i} className={`moments__item is-${s.level}`}>
                 <span className="moments__time">{formatTime(s.t)}</span>
-                <div><p>„{s.text}“</p><span>{s.note}</span></div>
+                <div><p>„{s.text}“</p>{s.note && <span>{s.note}</span>}</div>
               </li>
             ))}
           </ul>
@@ -289,24 +443,23 @@ export function VoiceTimeline() {
   );
 }
 
-const DEMO_SPEECH = [
-  { t: 0, text: 'Rekurzia je, keď funkcia volá sama seba.' },
-  { t: 5, text: 'Každá rekurzia potrebuje ukončovaciu podmienku, inak by sa volala donekonečna.' },
-  { t: 12, text: 'Napríklad faktoriál čísla n je n krát faktoriál n mínus jedna.' },
-  { t: 19, text: 'No a potom sa to vlastne ukladá na zásobník, asi proste nejako.' },
-  { t: 26, text: 'A prečo nastane stack overflow, to neviem presne.' },
-  { t: 32, text: 'Rekurzia sa hodí na stromy a na problémy, ktoré sa dajú rozdeliť na menšie.' },
-];
+export function VoiceTimeline({ files = [] }) {
+  const ai = useAiContent('casova-os', files, DEMO_TOPICS, normalizeTopics);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI pripravuje témy na výklad">
+      <VoiceGame key={ai.status} TOPICS={ai.data} files={files} />
+    </AiGame>
+  );
+}
 
-
-const TERMS = [
+const DEMO_TERMS = [
   { term: 'Rekurzia', hints: ['Súvisí s tým, ako sa funkcie volajú.', 'Bez ukončovacej podmienky skončí chybou.', 'Využíva zásobník volaní.', 'Faktoriál sa často počíta práve takto.', 'Funkcia volá sama seba.'] },
   { term: 'Zásobník', hints: ['Je to dátová štruktúra.', 'Má len jeden „koniec“, s ktorým pracuješ.', 'Operácie push a pop.', 'Princíp LIFO.', 'Anglicky stack.'] },
   { term: 'Polymorfizmus', hints: ['Jeden zo štyroch pilierov OOP.', 'Súvisí s dedičnosťou a rozhraniami.', 'Rovnaké volanie môže robiť rôzne veci.', 'Prekrytie metód (override) je jeho príkladom.', 'Z gréčtiny „mnoho tvarov“.'] },
 ];
 const POINTS = [100, 80, 60, 40, 20];
 
-export function GuessTerm() {
+function GuessTermGame({ TERMS }) {
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(1);
   const [guess, setGuess] = useState('');
@@ -374,8 +527,7 @@ export function GuessTerm() {
   );
 }
 
-
-const PAIRS = [
+const DEMO_PAIRS = [
   ['Zásobník', 'Posledný dnu, prvý von (LIFO)'],
   ['Fronta', 'Prvý dnu, prvý von (FIFO)'],
   ['Rekurzia', 'Funkcia volá sama seba'],
@@ -384,7 +536,7 @@ const PAIRS = [
   ['Hashovanie', 'Prevod kľúča na index v tabuľke'],
 ];
 
-export function MatchPairs() {
+function MatchPairsGame({ PAIRS }) {
   const makeTiles = () => shuffle(PAIRS.flatMap(([a, b], i) => [{ id: `t${i}`, pair: i, text: a, kind: 'term' }, { id: `d${i}`, pair: i, text: b, kind: 'def' }]));
   const [tiles, setTiles] = useState(makeTiles);
   const [picked, setPicked] = useState(null);
@@ -450,7 +602,6 @@ export function MatchPairs() {
     </div>
   );
 }
-
 
 const ROOMS = [
   { q: 'Ktorá štruktúra pracuje na princípe FIFO?', options: ['Zásobník', 'Fronta', 'Strom', 'Graf'], correct: 1, digit: 4 },
@@ -526,79 +677,183 @@ export function EscapeRoom() {
   );
 }
 
-const CONCEPTS = [
-  { name: 'Fronta', keys: [['prv', 'Kto príde prvý, odchádza prvý'], ['poradi', 'Zachováva poradie'], ['koniec', 'Pridáva sa na koniec']], examples: ['Fronta je ako rad v jedálni: kto prišiel prvý, prvý dostane obed.', 'Ako tlačiareň v knižnici, ktorá tlačí dokumenty v poradí, ako prišli.'] },
-  { name: 'Cache', keys: [['rychl', 'Je rýchlejšia ako hlavná pamäť'], ['mal', 'Má obmedzenú veľkosť'], ['cast', 'Drží často používané veci']], examples: ['Cache je ako vrecko na bunde, kam si dáš kľúče, aby si ich nehľadal v taške.', 'Ako poličká pri pokladni: malá, ale to najžiadanejšie je hneď po ruke.'] },
-  { name: 'API', keys: [['pravidl', 'Má jasne dané pravidlá'], ['nevidi', 'Skrýva, čo je vnútri'], ['poziad', 'Komunikuje cez požiadavky']], examples: ['API je ako čašník: povieš mu, čo chceš, a nemusíš vedieť, čo sa deje v kuchyni.', 'Ako diaľkový ovládač. Tlačidlá sú jasné, elektroniku vnútri vidieť nemusíš.'] },
+const DEMO_CONCEPTS = [
+  { name: 'Fronta', definition: 'Dátová štruktúra, z ktorej sa prvky vyberajú v poradí, v akom boli vložené.', keys: ['Kto príde prvý, odchádza prvý', 'Zachováva poradie prvkov', 'Nové prvky sa pridávajú na koniec'] },
+  { name: 'Cache', definition: 'Malá rýchla pamäť, ktorá uchováva často používané dáta.', keys: ['Je rýchlejšia ako hlavná pamäť', 'Má obmedzenú veľkosť', 'Drží často používané veci'] },
+  { name: 'API', definition: 'Rozhranie, cez ktoré spolu programy komunikujú podľa daných pravidiel.', keys: ['Má jasne dané pravidlá', 'Skrýva vnútornú implementáciu', 'Komunikuje cez požiadavky a odpovede'] },
+  { name: 'Rekurzia', definition: 'Funkcia, ktorá na vyriešenie problému volá sama seba.', keys: ['Problém sa delí na menšie rovnaké', 'Potrebuje ukončovaciu podmienku', 'Funkcia volá sama seba'] },
+  { name: 'Zásobník', definition: 'Dátová štruktúra, z ktorej sa ako prvý vyberá naposledy vložený prvok.', keys: ['Posledný vložený ide von prvý', 'Pracuje sa len s vrchom', 'Operácie push a pop'] },
 ];
 
-export function Analogy() {
-  const [c, setC] = useState(CONCEPTS[0]);
-  const [text, setText] = useState('');
-  const [rated, setRated] = useState(null);
+// { concepts: [{ name, definition, keys: [3×] }] }
+function normalizeConcepts(raw) {
+  const list = (Array.isArray(raw?.concepts) ? raw.concepts : [])
+    .filter((c) => isText(c?.name) && Array.isArray(c.keys) && c.keys.filter(isText).length >= 1)
+    .slice(0, 5)
+    .map((c) => ({ name: clean(c.name), definition: isText(c.definition) ? clean(c.definition) : '', keys: c.keys.filter(isText).slice(0, 3).map(clean) }));
+  return list.length >= 2 ? list : null;
+}
 
-  const rate = () => {
+// Náhradné hodnotenie, keď AI nie je dostupná: hľadá slová z kľúčových vlastností
+function localEvaluate(concept, text) {
+  const t = normalize(text);
+  const hit = (key) => normalize(key).split(' ').filter((w) => w.length >= 4).some((w) => t.includes(w.slice(0, 5)));
+  const fits = concept.keys.filter(hit);
+  const misses = concept.keys.filter((k) => !hit(k)).map((k) => `Chýba: ${k.charAt(0).toLowerCase()}${k.slice(1)}`);
+  return {
+    score: Math.min(100, 30 + fits.length * 22 + (t.includes(' ako ') ? 4 : 0)),
+    fits,
+    misses,
+    verdict: 'Hodnotené offline podľa kľúčových slov (AI nebola dostupná).',
+    offline: true,
+  };
+}
 
-    const t = normalize(text);
-    const hits = c.keys.filter(([k]) => t.includes(k));
-    const misses = c.keys.filter(([k]) => !t.includes(k));
-    setRated({ score: Math.min(100, 30 + hits.length * 22 + (t.includes(' ako ') ? 4 : 0)), hits, misses });
+function AnalogyGame({ CONCEPTS }) {
+  const [idx, setIdx] = useState(0);
+  const [texts, setTexts] = useState({}); // text prirovnania pre každý pojem
+  const [results, setResults] = useState({}); // výsledok hodnotenia pre každý pojem
+  const [evaluating, setEvaluating] = useState(false);
+  const [gallery, setGallery] = useState({ status: 'idle', items: [], error: null, ownId: null });
+  const c = CONCEPTS[idx];
+  const text = texts[idx] || '';
+  const rated = results[idx];
+  const doneCount = Object.keys(results).length;
+
+  const loadGallery = async (concept, ownId) => {
+    setGallery({ status: 'loading', items: [], error: null, ownId });
+    try {
+      const items = await fetchAnalogies(concept);
+      setGallery({ status: 'ok', items: Array.isArray(items) ? items : [], error: null, ownId });
+    } catch (e) {
+      setGallery({ status: 'error', items: [], error: e.message, ownId });
+    }
+  };
+
+  const rate = async () => {
+    setEvaluating(true);
+    let result;
+    try {
+      result = await evaluateAnalogy({ concept: c.name, definition: c.definition, keys: c.keys, analogy: text });
+      result = {
+        score: Math.max(0, Math.min(100, Math.round(Number(result.score) || 0))),
+        fits: (result.fits || []).filter(isText),
+        misses: (result.misses || []).filter(isText),
+        verdict: isText(result.verdict) ? result.verdict : '',
+      };
+    } catch (e) {
+      result = { ...localEvaluate(c, text), error: e.message };
+    }
+    setResults((r) => ({ ...r, [idx]: result }));
+    setEvaluating(false);
+
+    // uložiť do databázy a načítať galériu spolužiakov
+    let ownId = null;
+    try {
+      const saved = await saveAnalogy({ concept: c.name, text: text.trim(), score: result.score, author: getUser()?.name || 'Anonym' });
+      ownId = saved?.id ?? null;
+    } catch { /* databáza nedostupná – galéria ukáže dôvod */ }
+    loadGallery(c.name, ownId);
+  };
+
+  const pick = (i) => {
+    setIdx(i);
+    setGallery({ status: 'idle', items: [], error: null, ownId: null });
+    if (results[i]) loadGallery(CONCEPTS[i].name, null);
   };
 
   return (
     <div className="m-stack">
       <div className="concept-chips">
-        {CONCEPTS.map((x) => (
-          <button key={x.name} type="button" className={`concept-chip ${x.name === c.name ? 'is-active' : ''}`}
-            onClick={() => { setC(x); setText(''); setRated(null); }}>{x.name}</button>
+        {CONCEPTS.map((x, i) => (
+          <button key={x.name} type="button" className={`concept-chip ${i === idx ? 'is-active' : ''} ${results[i] ? 'is-done' : ''}`} onClick={() => pick(i)}>
+            {results[i] && <i className="pi pi-check" />} {x.name}
+            {results[i] && <span className="concept-chip__score">{results[i].score} %</span>}
+          </button>
         ))}
+        <span className="concept-progress">{doneCount} / {CONCEPTS.length} hotovo</span>
       </div>
 
       <div className="m-layout m-layout--split">
         <Panel className="analogy-card">
-          <span className="analogy-card__label">Vysvetli prirovnaním</span>
+          <span className="analogy-card__label">Vysvetli prirovnaním · pojem {idx + 1} z {CONCEPTS.length}</span>
           <h2>{c.name} je ako…</h2>
-          <InputTextarea autoResize rows={4} value={text} onChange={(e) => { setText(e.target.value); setRated(null); }}
+          <InputTextarea autoResize rows={4} value={text} disabled={evaluating}
+            onChange={(e) => { setTexts({ ...texts, [idx]: e.target.value }); }}
             placeholder={`${c.name} je ako… (niečo zo života, napr. z kuchyne, školy, športu)`} />
           <div className="m-actions m-actions--end">
-            <Button label="Ohodnotiť prirovnanie" icon="pi pi-sparkles" className="btn-primary" disabled={!text.trim()} onClick={rate} />
+            {rated && idx + 1 < CONCEPTS.length && (
+              <Button label="Ďalší pojem" icon="pi pi-arrow-right" iconPos="right" outlined onClick={() => pick(idx + 1)} />
+            )}
+            <Button label={evaluating ? 'AI hodnotí…' : rated ? 'Ohodnotiť znova' : 'Ohodnotiť prirovnanie'}
+              icon={evaluating ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'} className="btn-primary"
+              disabled={!text.trim() || evaluating} onClick={rate} />
           </div>
 
           {rated && (
             <div className="analogy-result">
               <ScoreRing value={rated.score} label="presnosť" size={100} />
               <div className="analogy-result__lists">
+                {rated.verdict && <p className="analogy-result__verdict">{rated.verdict}</p>}
                 <div>
                   <h4 className="ok"><i className="pi pi-check-circle" /> Čo sedí</h4>
-                  <ul>{rated.hits.length ? rated.hits.map(([, d]) => <li key={d}>{d}</li>) : <li className="muted">Zatiaľ nič konkrétne</li>}</ul>
+                  <ul>{rated.fits.length ? rated.fits.map((d) => <li key={d}>{d}</li>) : <li className="muted">Zatiaľ nič konkrétne</li>}</ul>
                 </div>
                 <div>
                   <h4 className="bad"><i className="pi pi-exclamation-circle" /> Kde to pokrivká</h4>
-                  <ul>{rated.misses.length ? rated.misses.map(([, d]) => <li key={d}>Chýba: {d.toLowerCase()}</li>) : <li className="muted">Nikde, výborné!</li>}</ul>
+                  <ul>{rated.misses.length ? rated.misses.map((d) => <li key={d}>{d}</li>) : <li className="muted">Nikde, výborné!</li>}</ul>
                 </div>
+                {rated.offline && <small className="muted"><i className="pi pi-info-circle" /> {rated.error}</small>}
               </div>
             </div>
           )}
         </Panel>
 
         <Panel title="Prirovnania spolužiakov" icon="pi pi-users">
-          <DemoNote>Najlepšie prirovnania z tvojej triedy.</DemoNote>
-          <ul className="gallery">
-            {c.examples.map((e, i) => (
-              <li key={i}>
-                <p>„{e}“</p>
-                <span className="gallery__meta"><i className="pi pi-heart-fill" /> {24 - i * 9} · Študent {i + 1}</span>
-              </li>
-            ))}
-          </ul>
+          {!rated ? (
+            <div className="gallery-locked">
+              <span className="gallery-locked__icon"><i className="pi pi-lock" /></span>
+              <strong>Najprv vymysli vlastné prirovnanie</strong>
+              <p>Prirovnania spolužiakov k pojmu „{c.name}“ sa odomknú, keď to svoje necháš ohodnotiť.</p>
+            </div>
+          ) : gallery.status === 'loading' || gallery.status === 'idle' ? (
+            <p className="muted"><i className="pi pi-spin pi-spinner" /> Načítavam prirovnania…</p>
+          ) : gallery.status === 'error' ? (
+            <div className="gallery-locked">
+              <span className="gallery-locked__icon"><i className="pi pi-database" /></span>
+              <strong>Galéria je nedostupná</strong>
+              <p>Nepodarilo sa spojiť s databázou ({gallery.error}).</p>
+            </div>
+          ) : gallery.items.length === 0 ? (
+            <p className="muted">Zatiaľ tu nie je žiadne prirovnanie. Buď prvý!</p>
+          ) : (
+            <ul className="gallery">
+              {gallery.items.map((g, i) => (
+                <li key={g.id ?? i} className={g.id === gallery.ownId ? 'is-own' : ''}>
+                  <p>„{g.text}“</p>
+                  <span className="gallery__meta">
+                    {i === 0 && <i className="pi pi-trophy" />} <b>{g.score} %</b> · {g.id === gallery.ownId ? 'Ty' : (g.author || 'Anonym').split(' ')[0]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
     </div>
   );
 }
 
+export function Analogy({ files = [] }) {
+  const ai = useAiContent('prirovnanie', files, DEMO_CONCEPTS, normalizeConcepts);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI vyberá pojmy na prirovnania">
+      <AnalogyGame key={ai.status} CONCEPTS={ai.data} />
+    </AiGame>
+  );
+}
 
-const SLIDE = {
+const DEMO_SLIDE = {
   title: 'Zásobník (Stack)',
   lecture: 'Prednáška 4 · Dátové štruktúry',
   bullets: [
@@ -609,7 +864,7 @@ const SLIDE = {
   ],
 };
 
-export function FillSlide({ files }) {
+function FillSlideGame({ SLIDE }) {
   const blanks = useMemo(() => SLIDE.bullets.flatMap((b) => [...b.matchAll(/\{\{(.+?)\}\}/g)].map((m) => m[1])), []);
   const [values, setValues] = useState({});
   const [checked, setChecked] = useState(false);
@@ -637,7 +892,6 @@ export function FillSlide({ files }) {
 
   return (
     <div className="m-stack">
-      <DemoNote>{files.length ? `Slajd sa po napojení AI vyberie zo súboru „${files[0].name}“.` : 'Ukážkový slajd. Po napojení AI sa vyberie z tvojich prednášok.'}</DemoNote>
 
       <div className="slide">
         <div className="slide__bar">
@@ -666,5 +920,98 @@ export function FillSlide({ files }) {
         </div>
       </div>
     </div>
+  );
+}
+
+
+
+// { theses: [{ text, counters: [3×] }] }
+function normalizeTheses(raw) {
+  const list = (Array.isArray(raw?.theses) ? raw.theses : [])
+    .filter((t) => isText(t?.text) && Array.isArray(t.counters) && t.counters.filter(isText).length >= 2)
+    .slice(0, 3)
+    .map((t) => ({ text: clean(t.text).replace(/^[„"]|[“"]$/g, ''), counters: t.counters.filter(isText).slice(0, 3).map(clean) }));
+  return list.length ? list : null;
+}
+
+// { terms: [{ term, hints: [5×] }] }
+function normalizeTerms(raw) {
+  const list = (Array.isArray(raw?.terms) ? raw.terms : [])
+    .filter((t) => isText(t?.term) && Array.isArray(t.hints) && t.hints.filter(isText).length >= 3)
+    .slice(0, 5)
+    .map((t) => {
+      const hints = t.hints.filter(isText).map(clean).slice(0, 5);
+      while (hints.length < 5) hints.push(`Začína na „${clean(t.term).charAt(0)}“ a má ${clean(t.term).length} znakov.`);
+      return { term: clean(t.term), hints };
+    });
+  return list.length ? list : null;
+}
+
+// { pairs: [{ term, def }] } → [[pojem, definícia]]
+function normalizeMatchPairs(raw) {
+  const list = (Array.isArray(raw?.pairs) ? raw.pairs : [])
+    .filter((p) => isText(p?.term) && isText(p?.def))
+    .slice(0, 8)
+    .map((p) => [clean(p.term), clean(p.def)]);
+  return list.length >= 3 ? list : null;
+}
+
+// { title, lecture, bullets: ["text so {{slovom}}"] }
+function normalizeSlide(raw) {
+  const bullets = (Array.isArray(raw?.bullets) ? raw.bullets : [])
+    .filter((b) => isText(b) && /\{\{[^{}]+\}\}/.test(b))
+    .slice(0, 6)
+    .map(clean);
+  if (bullets.length < 2) return null;
+  return {
+    title: isText(raw.title) ? clean(raw.title) : 'Zhrnutie témy',
+    lecture: isText(raw.lecture) ? clean(raw.lecture) : 'Tvoje materiály',
+    bullets,
+  };
+}
+
+function AiGame({ ai, files, loadingTitle, children }) {
+  if (ai.status === 'loading') return <AiLoading files={files} title={loadingTitle} />;
+  return (
+    <div className="m-stack">
+      <AiSourceBar ai={ai} files={files} />
+      {children}
+    </div>
+  );
+}
+
+export function Debate({ files = [] }) {
+  const ai = useAiContent('debata', files, DEMO_THESES, normalizeTheses);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI hľadá v látke sporné tvrdenia">
+      <DebateGame key={ai.status} THESES={ai.data} />
+    </AiGame>
+  );
+}
+
+export function GuessTerm({ files = [] }) {
+  const ai = useAiContent('hadaj-pojem', files, DEMO_TERMS, normalizeTerms);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI vyberá pojmy a píše nápovedy">
+      <GuessTermGame key={ai.status} TERMS={ai.data} />
+    </AiGame>
+  );
+}
+
+export function MatchPairs({ files = [] }) {
+  const ai = useAiContent('spoj-dvojice', files, DEMO_PAIRS, normalizeMatchPairs);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI pripravuje dvojice pojmov">
+      <MatchPairsGame key={ai.status} PAIRS={ai.data} />
+    </AiGame>
+  );
+}
+
+export function FillSlide({ files = [] }) {
+  const ai = useAiContent('dopln-slajd', files, DEMO_SLIDE, normalizeSlide);
+  return (
+    <AiGame ai={ai} files={files} loadingTitle="AI pripravuje slajd z tvojej prednášky">
+      <FillSlideGame key={ai.status} SLIDE={ai.data} />
+    </AiGame>
   );
 }

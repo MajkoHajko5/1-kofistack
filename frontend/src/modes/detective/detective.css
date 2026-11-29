@@ -1,6 +1,4 @@
-/* =========================================================
-   DETEKTÍVKA – noir dizajn
-   ========================================================= */
+
 @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Playfair+Display:wght@700;900&display=swap');
 
 .dt {
@@ -31,7 +29,7 @@
 .dt > * { position: relative; z-index: 1; }
 .dt code { font-family: var(--dt-mono); }
 
-/* Dážď */
+
 .dt-rain {
   position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; opacity: 0.35;
   background-image:
@@ -44,7 +42,7 @@
 .dt-rain--soft { opacity: 0.12; }
 @keyframes dt-rain { to { background-position: 0 60px, 40px 110px; } }
 
-/* Tlačidlá */
+
 .dt-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer;
   font: inherit; font-weight: 700; font-size: 0.92rem; padding: 0.6rem 1rem; border-radius: 10px;
@@ -62,9 +60,7 @@
 .dt-label { font-family: var(--dt-type); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dt-muted); margin: 0 0 0.6rem; font-weight: 400; }
 .dt-hint { font-size: 0.8rem; color: var(--dt-muted); display: flex; gap: 0.4rem; align-items: flex-start; margin: 0.6rem 0 0; }
 
-/* =========================================================
-   INTRO – spis
-   ========================================================= */
+
 .dt--intro { min-height: 620px; display: grid; place-items: center; padding: 2.5rem 1rem; }
 .dt-folder { width: min(760px, 100%); transform: rotate(-1deg); filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.7)); }
 .dt-folder__tab {
@@ -106,9 +102,7 @@
 }
 .dt-mugshot__name { font-family: var(--dt-mono); font-size: 0.72rem; font-weight: 700; color: var(--dt-ink); }
 
-/* =========================================================
-   HUD
-   ========================================================= */
+
 .dt-hud {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   padding: 0.75rem 1rem; border-radius: 16px; background: rgba(29, 25, 34, 0.9); border: 1px solid var(--dt-line); margin-bottom: 1rem;
@@ -128,9 +122,7 @@
 .dt-toggle button { border: none; background: transparent; color: var(--dt-muted); font: inherit; font-weight: 600; font-size: 0.88rem; padding: 0.45rem 0.8rem; border-radius: 8px; cursor: pointer; display: inline-flex; gap: 0.4rem; align-items: center; }
 .dt-toggle button.is-active { background: var(--dt-panel); color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-line); }
 
-/* =========================================================
-   KANCELÁRIA
-   ========================================================= */
+
 .dt-office { display: grid; grid-template-columns: 230px minmax(0, 1fr) minmax(0, 400px); gap: 1rem; align-items: start; }
 
 /* Podozriví */
@@ -271,9 +263,7 @@
 .dt-clue-pop p { margin: 0; font-size: 0.88rem; line-height: 1.45; }
 @keyframes dt-pop { from { transform: translateY(40px) rotate(4deg); opacity: 0; } to { transform: rotate(-2deg); opacity: 1; } }
 
-/* =========================================================
-   NÁSTENKA
-   ========================================================= */
+
 .dt-board {
   position: relative; height: 640px; border-radius: 16px; overflow: hidden;
   background:
@@ -364,9 +354,7 @@
 .dt-court__text { font-size: 1.05rem; line-height: 1.65; color: var(--dt-text); margin: 0; }
 .dt-court__attempts { color: var(--dt-muted); font-size: 0.85rem; margin: 0; }
 
-/* =========================================================
-   OPRAVA
-   ========================================================= */
+
 .dt--fix { padding: 2rem 1.5rem; }
 .dt-fix { display: grid; gap: 1rem; max-width: 820px; margin: 0 auto; }
 .dt-fix h2 { font-family: var(--dt-serif); font-size: clamp(1.7rem, 3.6vw, 2.3rem); margin: 0; }
@@ -385,9 +373,7 @@
 .dt-fix__opt.is-bad .dt-fix__why i { color: var(--dt-red); }
 @keyframes dt-shake { 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 
-/* =========================================================
-   NOVINY
-   ========================================================= */
+
 .dt--closed { padding: 2.5rem 1rem; display: grid; place-items: center; }
 .dt-paper {
   width: min(820px, 100%); color: #1b1712; padding: 1.75rem 2rem 2rem; display: grid; gap: 1rem; transform: rotate(-0.8deg);
@@ -417,9 +403,7 @@
 .dt-paper__stars span { font-family: var(--dt-type); font-size: 0.95rem; margin-left: 0.5rem; }
 .dt-paper .dt-btn { justify-self: center; }
 
-/* =========================================================
-   Responzívnosť
-   ========================================================= */
+
 @media (max-width: 1180px) {
   .dt-office { grid-template-columns: 210px minmax(0, 1fr); }
   .dt-side { grid-column: 1 / -1; }
@@ -437,3 +421,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dt *, .dt-rain { animation: none !important; transition: none !important; }
 }
+
+.dt-paper__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.dt-paper .dt-btn--ghost { color: #1c1917; border-color: rgba(28, 25, 23, 0.45); }
+.dt-paper .dt-btn--ghost:hover { background: rgba(28, 25, 23, 0.06); }

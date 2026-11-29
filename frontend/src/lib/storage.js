@@ -1,7 +1,6 @@
 
 
 const USER_KEY = 'sf_user';
-const USERS_KEY = 'sf_users';
 const TOKEN_KEY = 'sf_access_token';
 const TOKEN_EXPIRATION_KEY = 'sf_access_token_expires_at';
 
@@ -21,32 +20,6 @@ const writeJSON = (key, value) => {
     }
 };
 
-
-function nameFromEmail(email) {
-    const part = email.split('@')[0].split(/[._-]/)[0] || 'študent';
-    return part.charAt(0).toUpperCase() + part.slice(1);
-}
-
-export function getUser() {
-    return readJSON(USER_KEY, null);
-}
-
-export function registerUser(name, email) {
-    const users = readJSON(USERS_KEY, {});
-    const user = { name: name.trim(), email: email.trim().toLowerCase() };
-    users[user.email] = user;
-    writeJSON(USERS_KEY, users);
-    writeJSON(USER_KEY, user);
-    return user;
-}
-
-export function loginUser(email) {
-    const key = email.trim().toLowerCase();
-    const users = readJSON(USERS_KEY, {});
-    const user = users[key] || { name: nameFromEmail(key), email: key };
-    writeJSON(USER_KEY, user);
-    return user;
-}
 
 export function saveAuth(token, expiresIn) {
     localStorage.removeItem(TOKEN_KEY);

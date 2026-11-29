@@ -8,7 +8,7 @@ import { SelectButton } from 'primereact/selectbutton';
 import { Toast } from 'primereact/toast';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { loginRequest, registerRequest } from '../lib/api.js';
-import { loginUser, saveAuth } from '../lib/storage.js';
+import { saveAuth } from '../lib/storage.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,7 +54,6 @@ export default function Register() {
             await registerRequest(form.name.trim(), form.surname.trim(), form.email.trim(), form.password);
             const auth = await loginRequest(form.email.trim(), form.password);
             saveAuth(auth.token, auth.expiresIn);
-            loginUser(form.email);
             navigate('/app', { state: { welcome: true, newUser: true } });
         } catch (error) {
             toast.current?.show({

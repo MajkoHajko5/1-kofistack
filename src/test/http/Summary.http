@@ -5,6 +5,10 @@
 POST {{baseUrl}}/summary/create
 Authorization: Bearer {{token}}
 
+### Create Summary with Study Material (optional)
+POST {{baseUrl}}/summary/create?studyMaterialId=1
+Authorization: Bearer {{token}}
+
 > {% client.global.set("summaryId", response.body["id"]) %}
 
 ### Update Summary Request
@@ -13,7 +17,8 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "description": "Updated description"
+  "description": "Updated description",
+  "studyMaterialId": 2
 }
 
 ### Delete Summary Request

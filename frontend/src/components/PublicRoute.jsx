@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { validateToken } from '../lib/api.js';
+import { getCurrentUser } from '../lib/api.js';
 import { hasValidToken, logoutUser } from '../lib/storage.js';
 
 export default function PublicRoute({ children }) {
@@ -10,7 +10,7 @@ export default function PublicRoute({ children }) {
         if (status !== 'checking') return undefined;
 
         let cancelled = false;
-        validateToken()
+        getCurrentUser()
             .then(() => {
                 if (!cancelled) setStatus('authenticated');
             })

@@ -38,6 +38,37 @@ create table Summary
 );
 
 drop table if exists StudyMaterial cascade;
+
+-- Comparison table
+drop table if exists Comparison cascade;
+create table Comparison
+(
+    id_comparison bigint generated always as identity primary key,
+    is_comparison boolean,
+    text text unique,
+    created_at timestamp default current_timestamp
+);
+
+-- ComparisonAnswer table
+drop table if exists ComparisonAnswer cascade;
+create table ComparisonAnswer
+(
+    id_comparison_answer bigint generated always as identity primary key,
+    id_user bigint not null references Users (id_user) on delete cascade,
+    text text not null,
+    id_comparison bigint not null references Comparison (id_comparison) on delete cascade,
+    score int not null
+);
+
+-- ComparisonLike table
+drop table if exists ComparisonLike cascade;
+create table ComparisonLike
+(
+    id_user bigint not null references Users (id_user) on delete cascade,
+    id_comparison_answer bigint not null references ComparisonAnswer (id_comparison_answer) on delete cascade,
+    primary key (id_user, id_comparison_answer)
+);
+
 create table StudyMaterial
 (
     id_study_material bigint generated always as identity primary key,

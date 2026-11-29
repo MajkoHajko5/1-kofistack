@@ -40,6 +40,9 @@ src/main/resources/application.properties
 /frontend/node_modules/
 /frontend/dist/
 package-lock.json
-
-# Tajné kľúče (PERUN_API_KEY)
 .env
+.env.*
+!.env.example
+
+/uploads
+/AGENTS.md

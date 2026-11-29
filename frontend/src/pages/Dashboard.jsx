@@ -10,7 +10,7 @@ import Logo from '../components/Logo.jsx';
 import { MODES, MODE_GROUPS } from '../modes/modes.js';
 import '../modes/modes.css';
 import {
-  getUser, logoutUser, getSubjects, saveSubjects, newId,
+  logoutUser, getSubjects, saveSubjects, newId,
   addFiles, getFiles, deleteFile, deleteFilesOfSubject,
 } from '../lib/storage.js';
 import { logoutRequest } from '../lib/api.js';
@@ -50,13 +50,12 @@ const plural = (n, one, few, many) => (n === 1 ? one : n >= 2 && n <= 4 ? few : 
 
 const emptySubjectForm = { name: '', short: '', color: SUBJECT_COLORS[0] };
 
-export default function Dashboard() {
+export default function Dashboard({ user }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useRef(null);
   const fileInput = useRef(null);
 
-  const [user] = useState(() => getUser());
   const [subjects, setSubjects] = useState(() => (user ? getSubjects(user.email) : []));
   const [selectedId, setSelectedId] = useState(
     () => location.state?.subjectId ?? subjects[0]?.id ?? null
@@ -76,7 +75,7 @@ export default function Dashboard() {
   const [chosenFiles, setChosenFiles] = useState([]);
 
   const selected = useMemo(() => subjects.find((s) => s.id === selectedId) || null, [subjects, selectedId]);
-  const firstName = user?.name.split(' ')[0] ?? '';
+  const fullName = [user.name, user.surname].filter(Boolean).join(' ');
   const materialFiles = files.filter((f) => f.kind === 'material');
   const codeFiles = files.filter((f) => f.kind === 'code');
   const panelFiles = panelTab === 'code' ? codeFiles : materialFiles;
@@ -94,7 +93,7 @@ export default function Dashboard() {
       toast.current?.show({
         severity: 'success',
         summary: location.state.newUser ? 'Účet bol vytvorený' : 'Úspešne prihlásený',
-        detail: `Vitaj, ${firstName}! Môžeš sa pustiť do učenia.`,
+        detail: `Vitaj, ${fullName}! Môžeš sa pustiť do učenia.`,
         life: 3500,
       });
     }, 150);
@@ -257,8 +256,8 @@ export default function Dashboard() {
         <div className="container nav__inner">
           <Logo />
           <div className="dash-user">
-            <span className="dash-user__avatar">{initials(user.name)}</span>
-            <span className="dash-user__name">{user.name}</span>
+            <span className="dash-user__avatar">{initials(fullName)}</span>
+            <span className="dash-user__name">{fullName}</span>
             <Button label="Odhlásiť sa" icon="pi pi-sign-out" text size="small" onClick={logout} />
           </div>
         </div>
@@ -268,7 +267,7 @@ export default function Dashboard() {
         {/* PRIVÍTANIE */}
         <section className="dash-welcome">
           <div>
-            <h1>Vitaj, {firstName} <span aria-hidden="true">👋</span></h1>
+            <h1>Vitaj, {fullName} <span aria-hidden="true">👋</span></h1>
             <p>
               {subjects.length
                 ? 'Vyber si predmet a spôsob, akým sa chceš dnes učiť.'

@@ -8,8 +8,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import com.example.kofistackbe.dto.AiTestResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 
 import java.util.List;
 
@@ -169,6 +172,8 @@ public class AiController {
      */
     @PostMapping(value = "/review-translation", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> reviewTranslation(@RequestBody String body) {
+    @PostMapping("/test")
+    public ResponseEntity<?> test() {
         try {
             JsonNode req = mapper.readTree(body);
             JsonNode result = codingTaskService.reviewTranslation(req.path("from").asText(""), req.path("to").asText(""),
@@ -181,6 +186,12 @@ public class AiController {
         } catch (Throwable e) {
             e.printStackTrace();
             return error(HttpStatus.INTERNAL_SERVER_ERROR, e.getClass().getSimpleName() + ": " + e.getMessage());
+            return ResponseEntity.ok(aiService.testRequest());
+        } catch (Exception exception) {
+            return ResponseEntity.status(502).body(Map.of(
+                    "error", "Perun request failed",
+                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
+            ));
         }
     }
 
@@ -190,6 +201,8 @@ public class AiController {
      */
     @PostMapping(value = "/review-requirements", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> reviewRequirements(@RequestBody String body) {
+    @PostMapping(value = "/summarize", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> summarize(@RequestPart("file") MultipartFile file) {
         try {
             JsonNode req = mapper.readTree(body);
             JsonNode result = codingTaskService.reviewRequirements(req.path("title").asText(""), req.path("steps"));
@@ -237,5 +250,12 @@ public class AiController {
 
     private static ResponseEntity<String> json(HttpStatus status, String body) {
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
+            return ResponseEntity.ok(aiService.summarize(file));
+        } catch (Exception exception) {
+            return ResponseEntity.status(502).body(Map.of(
+                    "error", "Document summarization failed",
+                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
+            ));
+        }
     }
 }

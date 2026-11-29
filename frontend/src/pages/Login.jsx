@@ -7,7 +7,7 @@ import { Divider } from 'primereact/divider';
 import { Toast } from 'primereact/toast';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { loginRequest } from '../lib/api.js';
-import { loginUser, saveAuth } from '../lib/storage.js';
+import { saveAuth } from '../lib/storage.js';
 
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,7 +37,6 @@ export default function Login() {
         try {
             const auth = await loginRequest(email.trim(), password);
             saveAuth(auth.token, auth.expiresIn);
-            loginUser(email);
             navigate('/app', { state: { welcome: true } });
         } catch (error) {
             toast.current?.show({

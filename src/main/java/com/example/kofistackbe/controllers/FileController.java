@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @RestController
@@ -37,6 +38,10 @@ public class FileController {
             allFiles.addAll(legacyFiles);
         }
 
+        if (allFiles.isEmpty()) {
+            // No files provided – respond with Bad Request
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Collections.emptyList());
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(fileStorageService.storeAll(allFiles));
     }
 }

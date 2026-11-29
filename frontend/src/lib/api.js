@@ -68,16 +68,22 @@ export async function apiFetch(path, options = {}) {
     return response;
 }
 
-export async function validateToken() {
+export async function getCurrentUser() {
     const response = await apiFetch('/auth/me');
     if (!response.ok) {
-        throw new Error('Token validation failed');
+        throw new Error('Profil používateľa sa nepodarilo načítať.');
     }
     return response.json();
 }
 
 export async function logoutRequest() {
     return apiFetch('/auth/logout', { method: 'POST' });
+}
+
+export async function summarizeDocument(file) {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return apiFetch('/ai/summarize', { method: 'POST', body });
 }
 
 function redirectToLogin() {

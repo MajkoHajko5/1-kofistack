@@ -117,6 +117,18 @@
 
 
 .m-panel { background: #fff; border: 1px solid var(--sf-border); border-radius: 18px; padding: 1.35rem; display: grid; gap: 1rem; align-content: start; }
+.summary-markdown { color: var(--sf-text); line-height: 1.7; }
+.summary-markdown__heading { color: var(--sf-text); font-weight: 800; line-height: 1.3; margin: 0.35rem 0 0.7rem; }
+.summary-markdown__heading--1 { font-size: 1.35rem; }
+.summary-markdown__heading--2 { font-size: 1.15rem; }
+.summary-markdown__heading--3 { font-size: 1rem; }
+.summary-markdown__paragraph { margin: 0.45rem 0; }
+.summary-markdown__item { display: flex; align-items: flex-start; gap: 0.65rem; margin: 0.4rem 0; padding-left: 0.2rem; }
+.summary-markdown__bullet { color: var(--sf-primary); font-size: 1.35rem; line-height: 1.2; }
+.summary-markdown__number { min-width: 1.4rem; color: var(--sf-primary); font-weight: 800; }
+.summary-markdown__space { height: 0.45rem; }
+.summary-markdown strong { color: var(--sf-text); font-weight: 800; }
+.summary-markdown code { background: #eef2ff; color: var(--sf-primary-dark); border-radius: 5px; padding: 0.12rem 0.35rem; font-size: 0.9em; font-family: var(--sf-mono); }
 .m-panel__head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .m-panel__head h3 { font-size: 1.05rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem; }
 .m-panel__head h3 i { color: var(--sf-primary); }

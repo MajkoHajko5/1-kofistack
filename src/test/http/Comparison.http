@@ -1,0 +1,66 @@
+### Comparison – generate
+POST http://localhost:8090/comparison/generate
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "idUser": 1,
+  "idStudyMaterial": 1,
+  "numberOfComparisons": 3
+}
+
+> {%
+    client.test("Status is 200", function() {
+        return response.status === 200;
+    });
+%}
+
+
+### Comparison – answer
+POST http://localhost:8090/comparison/answer
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "idUser": 1,
+  "idComparison": 2,
+  "answerText": "for the test"
+}
+
+> {%
+    client.test("Status is 200", function() {
+        return response.status === 200;
+    });
+%}
+
+
+### Comparison – like
+POST http://localhost:8090/comparison/like
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "idComparisonAnswer": 5
+}
+
+> {%
+    client.test("Status is 200 or 409 (already liked)", function() {
+        return response.status === 200 || response.status === 409;
+    });
+%}
+
+
+### Comparison – top (by count)
+GET http://localhost:8090/comparison/top?idComparison=1&topCount=5
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "numberOfComparisons": 2
+}
+
+> {%
+    client.test("Status is 200", function() {
+        return response.status === 200;
+    });
+%}

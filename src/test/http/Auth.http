@@ -8,7 +8,7 @@ Content-Type: application/json
 {
   "name": "John",
   "surname": "Doe",
-  "email": "john.doe@example.com",
+  "email": "john.doe2@example.com",
   "password": "Secret123"
 }
 
@@ -41,7 +41,7 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "john.doe@example.com",
+  "email": "john.doe2@example.com",
   "password": "Secret123"
 }
 > {% client.global.set("token", response.body["token"]) %}

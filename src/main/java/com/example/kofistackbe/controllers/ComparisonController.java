@@ -66,13 +66,25 @@ public class ComparisonController {
 
             List<String> generated = aiService.generateComparisons(placeholderText, req.numberOfComparisons());
 
-            List<ComparisonEntity> saved = generated.stream().map(text -> {
+            List<ComparisonEntity> saved = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String text : generated) {
+                // Try to find existing comparison in DB
+                ComparisonEntity existing = comparisonRepository.findByText(text).orElse(null);
+                if (existing != null) {
+                    saved.add(existing);
+                    continue;
+                }
+                // Avoid duplicates within this request
+                if (seen.contains(text)) {
+                    continue;
+                }
+                seen.add(text);
                 ComparisonEntity comp = new ComparisonEntity();
                 comp.setIsComparison(true);
                 comp.setText(text);
-                // owner could be set if needed
-                return comparisonRepository.save(comp);
-            }).collect(Collectors.toList());
+                saved.add(comparisonRepository.save(comp));
+            }
 
             return ResponseEntity.ok(saved);
         } catch (Exception e) {

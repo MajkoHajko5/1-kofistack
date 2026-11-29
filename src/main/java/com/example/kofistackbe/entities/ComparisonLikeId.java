@@ -2,31 +2,33 @@ package com.example.kofistackbe.entities;
 
 import java.io.Serializable;
 import java.util.Objects;
+import com.example.kofistackbe.entities.UserEntity;
+import com.example.kofistackbe.entities.ComparisonAnswerEntity;
 
 public class ComparisonLikeId implements Serializable {
-    private Long user;
-    private Long comparisonAnswer;
+    private UserEntity user;
+    private ComparisonAnswerEntity comparisonAnswer;
 
     public ComparisonLikeId() {}
 
-    public ComparisonLikeId(Long user, Long comparisonAnswer) {
+    public ComparisonLikeId(UserEntity user, ComparisonAnswerEntity comparisonAnswer) {
         this.user = user;
         this.comparisonAnswer = comparisonAnswer;
     }
 
-    public Long getUser() {
+    public UserEntity getUser() {
         return user;
     }
 
-    public void setUser(Long user) {
+    public void setUser(UserEntity user) {
         this.user = user;
     }
 
-    public Long getComparisonAnswer() {
+    public ComparisonAnswerEntity getComparisonAnswer() {
         return comparisonAnswer;
     }
 
-    public void setComparisonAnswer(Long comparisonAnswer) {
+    public void setComparisonAnswer(ComparisonAnswerEntity comparisonAnswer) {
         this.comparisonAnswer = comparisonAnswer;
     }
 

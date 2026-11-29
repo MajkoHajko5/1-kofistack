@@ -23,6 +23,9 @@ import java.io.InputStream;
 @Service
 public class AiService {
 
+    // Existing imports omitted for brevity
+
+
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
 
     private final AiProperties properties;
@@ -125,5 +128,24 @@ public class AiService {
         if (client != null) {
             client.close();
         }
+    }
+
+    // ---------- New placeholder AI methods for Comparison functionality ----------
+    public java.util.List<String> generateComparisons(String sourceText, int count) {
+        // Placeholder: generate dummy comparison strings
+        java.util.List<String> list = new java.util.ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            list.add("Generated comparison " + i);
+        }
+        return list;
+    }
+
+    public com.example.kofistackbe.dto.ScoreResult scoreAnswer(String comparisonText, String answerText) {
+        // Placeholder scoring logic
+        int percent = 80; // fixed for demo
+        String shortText = "Answer evaluated";
+        java.util.List<String> good = java.util.List.of("Clear reasoning", "Relevant examples");
+        java.util.List<String> bad = java.util.List.of("Missing details");
+        return new com.example.kofistackbe.dto.ScoreResult(percent, shortText, good, bad);
     }
 }

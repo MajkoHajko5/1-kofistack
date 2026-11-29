@@ -1,0 +1,27 @@
+## StudyMaterial Controller HTTP Requests
+@baseUrl = http://localhost:8090
+
+### Create StudyMaterial (from previous file upload response)
+POST {{baseUrl}}/studymaterial/create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "filename": "sample.txt",
+  "filePath": "545237fa-2e69-4dbd-ad79-5c443cfd3237.txt"
+}
+> {% client.global.set("studyMaterialId", response.body["id"]) %}
+
+### Update StudyMaterial (replace with new upload data)
+PUT {{baseUrl}}/studymaterial/update/{{studyMaterialId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "filename": "sample.txt",
+  "filePath": "545237fa-2e69-4dbd-ad79-5c443cfd3237.txt"
+}
+
+### Delete StudyMaterial
+DELETE {{baseUrl}}/studymaterial/delete/{{studyMaterialId}}
+Authorization: Bearer {{token}}

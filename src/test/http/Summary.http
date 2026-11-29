@@ -17,7 +17,8 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "description": "Updated description"
+  "description": "Updated description",
+  "studyMaterialId": 2
 }
 
 ### Delete Summary Request

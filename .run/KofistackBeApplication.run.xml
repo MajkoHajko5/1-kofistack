@@ -1,11 +1,11 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="KofistackBeApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
-    <option name="ALTERNATIVE_JRE_PATH" value="$PROJECT_DIR$/../../../../../Program Files/Eclipse Adoptium/jdk-17.0.21.10002-hotspot" />
+    <option name="ALTERNATIVE_JRE_PATH" value="17" />
     <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
     <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UpdateClassesAndResources" />
     <module name="KofistackBE.main" />
-    <option name="PROGRAM_PARAMETERS" value="DB_USER=postgres;DB_PASS=TVOJE_HESLO" />
-    <option name="SHORTEN_COMMAND_LINE" value="ARGS_FILE" />
+    <option name="PROGRAM_PARAMETERS" value="DB_USER=postgres;DB_PASS=adminko" />
+    <option name="SHORTEN_COMMAND_LINE" value="NONE" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.example.kofistackbe.KofistackBeApplication" />
     <method v="2">
       <option name="Make" enabled="true" />

@@ -7,6 +7,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 import java.time.LocalDateTime;
 
@@ -35,6 +38,10 @@ public class AnalogyEntity {
     @Column(name = "date_created", nullable = false, updatable = false)
     private LocalDateTime dateCreated;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_user")
+    private UserEntity owner;
+
     @PrePersist
     void onCreate() {
         if (dateCreated == null) {
@@ -57,4 +64,7 @@ public class AnalogyEntity {
     public void setAuthor(String author) { this.author = author; }
 
     public LocalDateTime getDateCreated() { return dateCreated; }
+
+    public UserEntity getOwner() { return owner; }
+    public void setOwner(UserEntity owner) { this.owner = owner; }
 }

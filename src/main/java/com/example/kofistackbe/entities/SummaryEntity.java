@@ -2,6 +2,8 @@ package com.example.kofistackbe.entities;
 
 import com.example.kofistackbe.enums.SummaryState;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.example.kofistackbe.entities.UserEntity;
 import com.example.kofistackbe.entities.StudyMaterialEntity;
 
@@ -21,6 +23,7 @@ public class SummaryEntity {
     private String description;
 
     @Enumerated(EnumType.ORDINAL)
+    @JdbcTypeCode(SqlTypes.INTEGER)
     @Column(name = "id_request_status", nullable = false)
     private SummaryState state;
 

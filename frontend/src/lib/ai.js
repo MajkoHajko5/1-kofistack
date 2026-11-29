@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { getAccessToken } from './storage.js';
 
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8090';
@@ -99,9 +100,13 @@ async function postJson(path, body, timeoutMs = 120_000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const token = getAccessToken();
     const res = await fetch(`${API_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     });

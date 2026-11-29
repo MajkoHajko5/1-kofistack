@@ -5,6 +5,7 @@
     <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UpdateClassesAndResources" />
     <module name="KofistackBE.main" />
     <option name="PROGRAM_PARAMETERS" value="DB_USER=postgres;DB_PASS=TVOJE_HESLO" />
+    <option name="SHORTEN_COMMAND_LINE" value="ARGS_FILE" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.example.kofistackbe.KofistackBeApplication" />
     <method v="2">
       <option name="Make" enabled="true" />

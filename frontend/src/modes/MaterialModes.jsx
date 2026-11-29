@@ -5,7 +5,6 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { InputText } from 'primereact/inputtext';
 import { Bubble, ScoreRing, Steps, Panel, Stat, DemoNote, normalize, formatTime, AiLoading, AiSourceBar } from './ui.jsx';
 import { useAiContent, isText, clean, evaluateAnalogy, saveAnalogy, fetchAnalogies, evaluateExplanation } from '../lib/ai.js';
-import { getUser } from '../lib/storage.js';
 
 // Pomocné: stopky
 function useTimer(running) {
@@ -709,7 +708,7 @@ function localEvaluate(concept, text) {
   };
 }
 
-function AnalogyGame({ CONCEPTS }) {
+function AnalogyGame({ CONCEPTS, user }) {
   const [idx, setIdx] = useState(0);
   const [texts, setTexts] = useState({}); // text prirovnania pre každý pojem
   const [results, setResults] = useState({}); // výsledok hodnotenia pre každý pojem
@@ -750,7 +749,7 @@ function AnalogyGame({ CONCEPTS }) {
     // uložiť do databázy a načítať galériu spolužiakov
     let ownId = null;
     try {
-      const saved = await saveAnalogy({ concept: c.name, text: text.trim(), score: result.score, author: getUser()?.name || 'Anonym' });
+      const saved = await saveAnalogy({ concept: c.name, text: text.trim(), score: result.score, author: user?.name || 'Anonym' });
       ownId = saved?.id ?? null;
     } catch { /* databáza nedostupná – galéria ukáže dôvod */ }
     loadGallery(c.name, ownId);
@@ -844,11 +843,11 @@ function AnalogyGame({ CONCEPTS }) {
   );
 }
 
-export function Analogy({ files = [] }) {
+export function Analogy({ files = [], user }) {
   const ai = useAiContent('prirovnanie', files, DEMO_CONCEPTS, normalizeConcepts);
   return (
     <AiGame ai={ai} files={files} loadingTitle="AI vyberá pojmy na prirovnania">
-      <AnalogyGame key={ai.status} CONCEPTS={ai.data} />
+      <AnalogyGame key={ai.status} CONCEPTS={ai.data} user={user} />
     </AiGame>
   );
 }

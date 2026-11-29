@@ -131,7 +131,7 @@ export default function ModePage({ user }) {
         {files === null ? (
           <div className="mode-loading"><i className="pi pi-spin pi-spinner" /> Pripravujem…</div>
         ) : (
-          <Comp subject={subject} files={files} toast={toast} />
+          <Comp subject={subject} files={files} toast={toast} user={user} />
         )}
       </main>
     </div>

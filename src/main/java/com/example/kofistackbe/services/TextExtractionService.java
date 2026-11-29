@@ -9,6 +9,10 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.tika.metadata.Metadata;
+import org.apache.tika.parser.AutoDetectParser;
+import org.apache.tika.parser.ParseContext;
+import org.apache.tika.sax.BodyContentHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,7 +25,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Vytiahne čistý text z nahraných materiálov (PDF, DOCX, PPTX, textové a zdrojové súbory),
+ * Vytiahne čistý text z nahraných materiálov (PDF, DOCX, PPTX, textové a zdrojové súbory, ostatné cez Tiku),
  * aby ho AI mohla použiť na tvorbu otázok.
  */
 @Service
@@ -55,7 +59,7 @@ public class TextExtractionService {
                 case "pdf" -> pdf(bytes);
                 case "docx" -> docx(bytes);
                 case "pptx" -> pptx(bytes);
-                default -> TEXT_EXTENSIONS.contains(ext) ? new String(bytes, StandardCharsets.UTF_8) : "";
+                default -> TEXT_EXTENSIONS.contains(ext) ? new String(bytes, StandardCharsets.UTF_8) : tika(bytes);
             };
         } catch (IOException | RuntimeException e) {
             throw new IllegalArgumentException("Nepodarilo sa prečítať súbor " + name + ": " + e.getMessage(), e);
@@ -91,6 +95,19 @@ public class TextExtractionService {
             }
         }
         return sb.toString();
+    }
+
+    /** Ostatné formáty (napr. DOC, ODT, RTF) prečíta Apache Tika. */
+    private String tika(byte[] bytes) throws IOException {
+        try (InputStream in = new ByteArrayInputStream(bytes)) {
+            BodyContentHandler handler = new BodyContentHandler(-1);
+            new AutoDetectParser().parse(in, handler, new Metadata(), new ParseContext());
+            return handler.toString();
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("formát sa nedá prečítať (" + e.getMessage() + ")", e);
+        }
     }
 
     private static String extensionOf(String filename) {

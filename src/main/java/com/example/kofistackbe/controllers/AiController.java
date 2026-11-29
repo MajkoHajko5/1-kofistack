@@ -8,10 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import com.example.kofistackbe.dto.AiTestResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,9 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import java.util.Map;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI pre hry a formy učenia.
@@ -83,11 +81,7 @@ public class AiController {
         }
     }
 
-    /**
-     * POST /ai/evaluate-analogy  (application/json)
-     * { "concept": "...", "definition": "...", "keys": ["..."], "analogy": "... je ako ..." }
-     * → { "score": 0-100, "fits": [...], "misses": [...], "verdict": "..." }
-     */
+
     @PostMapping(value = "/evaluate-analogy", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> evaluateAnalogy(@RequestBody String body) {
         try {
@@ -107,11 +101,6 @@ public class AiController {
         }
     }
 
-    /**
-     * POST /ai/evaluate-explanation  (multipart/form-data)
-     *   files   – materiály (nepovinné, slúžia ako zdroj pravdy)
-     *   payload – JSON: { "topic": "...", "points": ["..."], "segments": [{ "t": 0, "text": "..." }] }
-     */
     @PostMapping(value = "/evaluate-explanation", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> evaluateExplanation(@RequestPart(value = "files", required = false) List<MultipartFile> files,
                                                       @RequestParam("payload") String payload) {
@@ -172,8 +161,6 @@ public class AiController {
      */
     @PostMapping(value = "/review-translation", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> reviewTranslation(@RequestBody String body) {
-    @PostMapping("/test")
-    public ResponseEntity<?> test() {
         try {
             JsonNode req = mapper.readTree(body);
             JsonNode result = codingTaskService.reviewTranslation(req.path("from").asText(""), req.path("to").asText(""),
@@ -186,12 +173,6 @@ public class AiController {
         } catch (Throwable e) {
             e.printStackTrace();
             return error(HttpStatus.INTERNAL_SERVER_ERROR, e.getClass().getSimpleName() + ": " + e.getMessage());
-            return ResponseEntity.ok(aiService.testRequest());
-        } catch (Exception exception) {
-            return ResponseEntity.status(502).body(Map.of(
-                    "error", "Perun request failed",
-                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
-            ));
         }
     }
 
@@ -201,8 +182,6 @@ public class AiController {
      */
     @PostMapping(value = "/review-requirements", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> reviewRequirements(@RequestBody String body) {
-    @PostMapping(value = "/summarize", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> summarize(@RequestPart("file") MultipartFile file) {
         try {
             JsonNode req = mapper.readTree(body);
             JsonNode result = codingTaskService.reviewRequirements(req.path("title").asText(""), req.path("steps"));
@@ -239,6 +218,32 @@ public class AiController {
         }
     }
 
+    /** POST /ai/test – rýchly test spojenia s Perun AI (OpenAI klient). */
+    @PostMapping("/test")
+    public ResponseEntity<?> test() {
+        try {
+            return ResponseEntity.ok(aiService.testRequest());
+        } catch (Exception exception) {
+            return ResponseEntity.status(502).body(Map.of(
+                    "error", "Perun request failed",
+                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
+            ));
+        }
+    }
+
+    /** POST /ai/summarize (multipart/form-data, file) – AI zhrnutie poznámok. */
+    @PostMapping(value = "/summarize", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> summarize(@RequestPart("file") MultipartFile file) {
+        try {
+            return ResponseEntity.ok(aiService.summarize(file));
+        } catch (Exception exception) {
+            return ResponseEntity.status(502).body(Map.of(
+                    "error", "Document summarization failed",
+                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
+            ));
+        }
+    }
+
     private ResponseEntity<String> error(HttpStatus status, String message) {
         String text = message == null ? "Neznáma chyba" : message;
         try {
@@ -250,12 +255,5 @@ public class AiController {
 
     private static ResponseEntity<String> json(HttpStatus status, String body) {
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
-            return ResponseEntity.ok(aiService.summarize(file));
-        } catch (Exception exception) {
-            return ResponseEntity.status(502).body(Map.of(
-                    "error", "Document summarization failed",
-                    "message", exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()
-            ));
-        }
     }
 }

@@ -593,10 +593,14 @@ function MutantsGame({ TASK, onNew }) {
 
   const update = (i, key, value) => { setTests(tests.map((t, j) => (j === i ? { ...t, [key]: value } : t))); setRun(null); };
 
+  // vstup môže byť celé aj desatinné číslo (2.5 aj 2,5)
+  const toNumber = (v) => Number(String(v).trim().replace(',', '.'));
+  const isNumber = (v) => /^-?\d+([.,]\d+)?$/.test(String(v).trim());
+
   const runTests = async () => {
-    const filled = tests.filter((t) => t.input.trim() !== '' && !Number.isNaN(Number(t.input)));
+    const filled = tests.filter((t) => isNumber(t.input));
     setRunning(true);
-    const res = await runMutants(TASK.js, TASK.mutants.map((m) => m.js), filled.map((t) => Number(t.input)));
+    const res = await runMutants(TASK.js, TASK.mutants.map((m) => m.js), filled.map((t) => toNumber(t.input)));
     setRunning(false);
     if (!res.ok) { setRun({ error: res.error, mutants: TASK.mutants.map((m) => ({ ...m })), testState: [] }); return; }
     const testState = filled.map((t, k) => ({ ...t, actual: res.origOut[k], valid: sameValue(res.origOut[k], t.expected) }));
@@ -630,7 +634,7 @@ function MutantsGame({ TASK, onNew }) {
               return (
                 <div key={i} className={`test-table__row ${bad ? 'is-bad' : ''}`}>
                   <span className="test-table__num">{i + 1}</span>
-                  <InputText value={t.input} onChange={(e) => update(i, 'input', e.target.value.replace(/[^\d-]/g, ''))} placeholder="napr. 75" className="mono-input" />
+                  <InputText value={t.input} onChange={(e) => update(i, 'input', e.target.value.replace(/[^\d.,-]/g, ''))} placeholder="napr. 75 alebo 2.5" inputMode="decimal" className="mono-input" />
                   <InputText value={t.expected} onChange={(e) => update(i, 'expected', e.target.value)} placeholder="výsledok" className="mono-input" />
                   <Button icon="pi pi-times" rounded text size="small" severity="secondary" aria-label="Odstrániť test"
                     onClick={() => { setTests(tests.filter((_, j) => j !== i)); setRun(null); }} />

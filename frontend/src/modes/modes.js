@@ -103,9 +103,10 @@ export const MODE_GROUPS = [
     icon: 'pi pi-code',
     source: 'code',
       sections: [
-          { id: 'games', title: 'Hry', icon: 'pi pi-star' },
-          { id: 'tasks', title: 'Programátorské úlohy', icon: 'pi pi-check-square' },
           { id: 'own-code', title: 'Tvoj zdrojový kód', icon: 'pi pi-file-edit' },
+          { id: 'tasks', title: 'Programátorské úlohy', icon: 'pi pi-check-square' },
+          { id: 'games', title: 'Hry', icon: 'pi pi-star' },
+
       ],
   },
 ];

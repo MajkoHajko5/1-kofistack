@@ -99,7 +99,14 @@ export default function Memory({ files = [] }) {
 
     const flip = (i) => {
         const card = deck[i];
-        if (wrong || open.length === 2 || open.includes(i) || matched.includes(card.pair)) return;
+        // Nesprávna dvojica ostáva otočená, aby si ju hráč mohol prečítať.
+        // Až klik na ďalšiu (ľubovoľnú) kartu ich otočí späť a zároveň odkryje kliknutú kartu.
+        if (wrong) {
+            setWrong(false);
+            setOpen(matched.includes(card.pair) ? [] : [i]);
+            return;
+        }
+        if (open.length === 2 || open.includes(i) || matched.includes(card.pair)) return;
         if (!running) setRunning(true);
         const next = [...open, i];
         setOpen(next);
@@ -117,7 +124,6 @@ export default function Memory({ files = [] }) {
             const label = [a, b].map((c) => (c.kind === 'term' ? c.text : c.term)).sort().join(' ↔ ');
             setConfused((c) => ({ ...c, [label]: (c[label] || 0) + 1 }));
             setWrong(true);
-            setTimeout(() => { setOpen([]); setWrong(false); }, 1000);
         }
     };
 
@@ -202,6 +208,10 @@ export default function Memory({ files = [] }) {
                         );
                     })}
                 </div>
+
+                <p className={`mm-hint ${wrong ? 'is-visible' : ''}`} role="status" aria-live="polite">
+                    <i className="pi pi-info-circle" /> Toto nie je dvojica. Prečítaj si obe karty a klikni na ďalšiu kartu.
+                </p>
 
                 {done && (
                     <div className="mm-win">

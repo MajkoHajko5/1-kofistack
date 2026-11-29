@@ -29,6 +29,7 @@ self.onmessage = (e) => {
 // Skúšobné vstupy na odhalenie ekvivalentných mutantov: -50 … 300 a potom po 5 až do 3000 (napr. roky)
 const PROBE = [
   ...Array.from({ length: 351 }, (_, i) => i - 50),
+  ...Array.from({ length: 351 }, (_, i) => i - 50 + 0.5),
   ...Array.from({ length: 541 }, (_, i) => 305 + i * 5),
 ];
 
@@ -60,10 +61,11 @@ export function runMutants(origJs, mutantJs, inputs, timeoutMs = 2000) {
 /** Porovnanie výsledku s očakávaním študenta (True/true, "A"/A, 3.0/3). */
 export function sameValue(actual, expected) {
   const norm = (v) => String(v).trim().replace(/^["']|["']$/g, '').toLowerCase();
+  const num = (v) => Number(/^-?\d+,\d+$/.test(v) ? v.replace(',', '.') : v);
   const a = norm(actual);
   const b = norm(expected);
   if (a === b) return true;
-  const na = Number(a);
-  const nb = Number(b);
+  const na = num(a);
+  const nb = num(b);
   return a !== '' && b !== '' && !Number.isNaN(na) && !Number.isNaN(nb) && na === nb;
 }

@@ -17,17 +17,17 @@
 
 ### Ako bol projekt postavený
 
-1. **Backend** – Začal som s typickým Spring Boot projektom, pridal som JPA entity (`UserEntity`, `SummaryEntity`, `StudyMaterialEntity`) a enum `SummaryState`.
-2. **Služba pre súbory** – Implementoval som `FileStorageService` na ukladanie uploadov a `TextExtractionService` na získanie čistého textu z rôznych formátov dokumentov.
+1. **Backend** – Začali sme s typickým Spring Boot projektom, pridali som JPA entity (`UserEntity`, `SummaryEntity`, `StudyMaterialEntity`) a enum `SummaryState`.
+2. **Služba pre súbory** – Implementovali sme `FileStorageService` na ukladanie uploadov a `TextExtractionService` na získanie čistého textu z rôznych formátov dokumentov.
 3. **AI vrstva** – `AiService` vytvára prompt, odosiela extrahovaný text na PERUN endpoint a ukladá výsledné zhrnutie. Endpoint `/ai/status` vracia informáciu o konfigurácii.
 4. **Frontend** – Scaffold pomocou Vite + React, vytvorené opakujúce sa UI komponenty (auth layout, protected routes, file uploader). Priečinok *modes* obsahuje herné rozhrania, ktoré načítavajú AI obsah cez `lib/ai.js`.
-5. **Databáza** – Schema definovaná v `database/init.sql`, migrovaná PostgreSQL a prepojená cez Spring Data repozitáre.
+5. **Databáza** – Schéma definovaná v `database/init.sql`, migrovaná PostgreSQL a prepojená cez Spring Data repozitáre.
 
 ### Prekonané výzvy
 
 * **Robustná extrakcia textu** – PDF často obsahujú obrázky alebo komplikované rozloženie; preto sme implementovali jednoduchý text‑extraction pipeline a pridali sme „fallback“ (ukážkové otázky), keď extrakcia zlyhá.
 * **Prompt inžinierstvo** – Navrhovanie promptov, ktoré vedú k stručným a presným zhrnutiam si vyžadovalo niekoľko iterácií a zavedenie “herného” módu na formovanie výstupu LLM.
-* **CORS a JWT** – Synchronizácia CORS nastavení a šírenie JWT medzi Spring backendom a Vite frontendom si vyžadovala precíznu konfiguráciu `application.properties` aj proxy serveru Vite.
+* **CORS a JWT** – Synchronizácia CORS nastavení a šírenie JWT medzi Spring backendom a Vite frontendom si vyžadovalo precíznu konfiguráciu `application.properties` aj proxy serveru Vite.
 * **Synchronizácia stavu** – UI muselo odrážať asynchrónne spracovanie AI; riešili sme to pomocou hooku s pollingom, ktorý číta enum `request_status` a v reálnom čase aktualizuje UI.
 
-**Zhrnutie** – *Study Forge AI* poskytuje kompletný postup: registrácia používateľa, nahranie materiálu, generovanie AI‑zhrnutia a interaktívne vzdelávacie hry. Projekt prehĺbil naše znalosti ekosystému Java‑Spring, moderného React vývoja a integrácie LLM, pričom časové obmedzenia hackathonu ma prinútili dodať funkčný a nasaditeľný produkt v krátkom čase.
+**Zhrnutie** – *Study Forge AI* poskytuje kompletný postup: registrácia používateľa, nahranie materiálu, generovanie AI‑zhrnutia a interaktívne vzdelávacie hry. Projekt prehĺbil naše znalosti ekosystému Java‑Spring, moderného React vývoja a integrácie LLM, pričom časové obmedzenia hackathonu nás prinútili dodať funkčný a nasaditeľný produkt v krátkom čase.
